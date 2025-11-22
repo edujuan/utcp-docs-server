@@ -36,26 +36,38 @@ export class RAGService {
     } = options;
 
     // Step 1: Expand query with related terms
+    const expandStart = Date.now();
     const expandedQuery = this.expandQuery(question);
+    console.error(`  ├─ Query expansion: ${Date.now() - expandStart}ms`);
 
     // Step 2: Search with expanded query
+    const searchStart = Date.now();
     const initialResults = await this.docService.search(
       expandedQuery,
       section,
       limit * 1.5, // Search more, then rerank
       excerptLength
     );
+    console.error(`  ├─ Document search: ${Date.now() - searchStart}ms (${initialResults.length} results)`);
 
     // Step 3: Enhance results with semantic scoring
+    const enhanceStart = Date.now();
     const enhancedResults = this.enhanceResults(initialResults, question);
+    console.error(`  ├─ Result enhancement: ${Date.now() - enhanceStart}ms`);
 
     // Step 4: Rerank by semantic relevance
+    const rerankStart = Date.now();
     const rerankedResults = this.rerankResults(enhancedResults, question);
+    console.error(`  ├─ Reranking: ${Date.now() - rerankStart}ms`);
 
     // Step 5: Filter and limit
-    return rerankedResults
+    const filtered = rerankedResults
       .filter(r => r.semanticScore >= minRelevance)
       .slice(0, limit);
+    
+    console.error(`  └─ Final results: ${filtered.length} items`);
+    
+    return filtered;
   }
 
   /**

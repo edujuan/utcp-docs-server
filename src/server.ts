@@ -27,6 +27,7 @@ import type {
   GetExamplesArgs,
   GetBestPracticesArgs,
   AskExpertArgs,
+  SemanticSearchArgs,
 } from './types/handlers.js';
 
 export class UtcpDocumentationServer {
@@ -210,8 +211,48 @@ export class UtcpDocumentationServer {
                   type: 'string',
                   description: 'Your question about UTCP in natural language (e.g., "How do I authenticate with bearer tokens?", "What is body_template used for?", "Show me an example of SSE protocol")',
                 },
+                performance_mode: {
+                  type: 'string',
+                  enum: ['fast', 'balanced', 'accurate'],
+                  description: 'Performance mode: "fast" (5 RAG results, 800 char excerpts, ~2-3s), "balanced" (7 results, 1200 chars, ~3-5s), "accurate" (10 results, 2000 chars, ~5-8s, default)',
+                  default: 'accurate',
+                },
               },
               required: ['question'],
+            },
+          },
+          {
+            name: 'semantic_search_docs',
+            description: 'Advanced semantic search using RAG (Retrieval-Augmented Generation) over UTCP documentation. Provides enhanced relevance scoring, query expansion, and detailed match reasons. Use this for more sophisticated searches than the basic search_utcp_docs tool.',
+            inputSchema: {
+              type: 'object',
+              properties: {
+                query: {
+                  type: 'string',
+                  description: 'Search query - can be natural language or keywords',
+                },
+                limit: {
+                  type: 'number',
+                  description: 'Maximum number of results to return (default: 10)',
+                  default: 10,
+                },
+                excerpt_length: {
+                  type: 'number',
+                  description: 'Length of excerpt in characters (default: 2000)',
+                  default: 2000,
+                },
+                section: {
+                  type: 'string',
+                  enum: ['introduction', 'protocols', 'guides', 'api'],
+                  description: 'Optional: Limit search to specific documentation section',
+                },
+                min_relevance: {
+                  type: 'number',
+                  description: 'Minimum semantic relevance score (0-100+, default: 0)',
+                  default: 0,
+                },
+              },
+              required: ['query'],
             },
           },
         ],
@@ -244,6 +285,9 @@ export class UtcpDocumentationServer {
 
           case 'ask_utcp_expert':
             return await this.toolHandlers.askExpert(args as unknown as AskExpertArgs);
+
+          case 'semantic_search_docs':
+            return await this.toolHandlers.semanticSearch(args as unknown as SemanticSearchArgs);
 
           default:
             throw new Error(`Unknown tool: ${name}`);

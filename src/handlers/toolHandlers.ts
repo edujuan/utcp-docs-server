@@ -19,6 +19,7 @@ import type {
   GetExamplesArgs,
   GetBestPracticesArgs,
   AskExpertArgs,
+  SemanticSearchArgs,
   ToolResponse,
 } from '../types/handlers.js';
 
@@ -220,11 +221,17 @@ export class ToolHandlers {
     try {
       const response = await this.agent.ask(
         args.question,
-        args.conversation_history
+        args.conversation_history,
+        args.performance_mode
       );
 
       // Format the response
       let text = response.answer;
+
+      // Add performance metadata
+      if (response.performanceMode && response.promptTokensEstimate) {
+        text += `\n\n---\n\n_Mode: ${response.performanceMode} | Estimated prompt tokens: ~${response.promptTokensEstimate.toLocaleString()}_\n`;
+      }
 
       // Add sources at the end
       if (response.sources.length > 0) {
@@ -257,6 +264,56 @@ export class ToolHandlers {
           {
             type: 'text',
             text: `❌ **Error**: ${errorMessage}\n\nIf you're missing an OpenAI API key, set the OPENAI_API_KEY environment variable.`,
+          },
+        ],
+        isError: true,
+      };
+    }
+  }
+
+  async semanticSearch(args: SemanticSearchArgs): Promise<ToolResponse> {
+    try {
+      const results = await this.ragService.search(args.query, {
+        limit: args.limit || config.search.defaultLimit,
+        excerptLength: args.excerpt_length || config.docs.defaultExcerptLength,
+        section: args.section,
+        minRelevance: args.min_relevance || 0,
+      });
+
+      if (results.length === 0) {
+        return {
+          content: [
+            {
+              type: 'text',
+              text: `No results found for "${args.query}". Try different keywords or broader terms.`,
+            },
+          ],
+        };
+      }
+
+      const formatted = results.map((doc, i) => {
+        const reasonsText = doc.matchReasons.length > 0 
+          ? `\n**Match Reasons:** ${doc.matchReasons.join(', ')}`
+          : '';
+        
+        return `## Result ${i + 1}: ${doc.title}\n\n**Section:** ${doc.section}\n**Semantic Score:** ${doc.semanticScore.toFixed(1)}${reasonsText}\n\n${doc.excerpt}\n\n---\n`;
+      }).join('\n');
+
+      return {
+        content: [
+          {
+            type: 'text',
+            text: `# Semantic Search Results for "${args.query}"\n\nFound ${results.length} result(s) using advanced RAG:\n\n${formatted}`,
+          },
+        ],
+      };
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      return {
+        content: [
+          {
+            type: 'text',
+            text: `❌ **Error**: ${errorMessage}`,
           },
         ],
         isError: true,

@@ -115,6 +115,15 @@ export interface AskExpertArgs {
     role: 'user' | 'assistant';
     content: string;
   }>;
+  performance_mode?: 'fast' | 'balanced' | 'accurate';
+}
+
+export interface SemanticSearchArgs {
+  query: string;
+  limit?: number;
+  excerpt_length?: number;
+  section?: 'introduction' | 'protocols' | 'guides' | 'api';
+  min_relevance?: number;
 }
 
 // MCP SDK compatible response types
