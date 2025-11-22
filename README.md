@@ -21,7 +21,7 @@
 ### NPM
 
 ```bash
-npm install -g utcp-docs-mcp-server
+npm install -g utcp-docs
 ```
 
 ### From Source
@@ -44,9 +44,9 @@ Add to your `claude_desktop_config.json`:
 {
   "mcpServers": {
     "utcp-docs": {
-      "command": "utcp-mcp-server",
+      "command": "utcp-docs",
       "env": {
-        "DOCS_PATH": "/path/to/utcp-docs-mcp-server",
+        "DOCS_PATH": "/path/to/utcp-docs",
         "OPENAI_API_KEY": "sk-..."
       }
     }
@@ -63,7 +63,7 @@ Add to `.cursor/mcp.json` in your project:
   "mcpServers": {
     "utcp-docs": {
       "command": "npx",
-      "args": ["utcp-mcp-server"],
+      "args": ["utcp-docs"],
       "env": {
         "OPENAI_API_KEY": "sk-..."
       }
@@ -382,7 +382,7 @@ npm run test:coverage
 ### Project Structure
 
 ```
-utcp-docs-mcp-server/
+utcp-docs/
 ├── src/
 │   ├── index.ts              # Entry point
 │   ├── server.ts             # MCP server implementation
@@ -456,7 +456,7 @@ npm run build
 
 **Solution:** Ensure `DOCS_PATH` environment variable points to the correct directory:
 ```bash
-export DOCS_PATH=/path/to/utcp-docs-mcp-server
+export DOCS_PATH=/path/to/utcp-docs
 ```
 
 ### Validation Errors
@@ -480,8 +480,8 @@ MIT License - see [LICENSE](LICENSE) file for details
 
 ## 📞 Support
 
-- **Issues**: [GitHub Issues](https://github.com/yourusername/utcp-docs-mcp-server/issues)
-- **Discussions**: [GitHub Discussions](https://github.com/yourusername/utcp-docs-mcp-server/discussions)
+- **Issues**: [GitHub Issues](https://github.com/yourusername/utcp-docs/issues)
+- **Discussions**: [GitHub Discussions](https://github.com/yourusername/utcp-docs/discussions)
 - **Email**: support@example.com
 
 ---

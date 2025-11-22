@@ -5,7 +5,7 @@ Get up and running with the UTCP Documentation MCP Server in 5 minutes.
 ## Installation
 
 ```bash
-npm install -g utcp-docs-mcp-server
+npm install -g utcp-docs
 ```
 
 ## Configuration
@@ -26,7 +26,7 @@ npm install -g utcp-docs-mcp-server
    {
      "mcpServers": {
        "utcp-docs": {
-         "command": "utcp-mcp-server"
+         "command": "utcp-docs"
        }
      }
    }
@@ -42,7 +42,7 @@ npm install -g utcp-docs-mcp-server
      "mcpServers": {
        "utcp-docs": {
          "command": "npx",
-         "args": ["utcp-mcp-server"]
+         "args": ["utcp-docs"]
        }
      }
    }
@@ -126,7 +126,7 @@ Show me a UTCP example for the GitHub API
 ### Server not responding?
 
 1. Check Claude Desktop / Cursor logs
-2. Verify installation: `which utcp-mcp-server`
+2. Verify installation: `which utcp-docs`
 3. Restart the application
 
 ### Validation errors?

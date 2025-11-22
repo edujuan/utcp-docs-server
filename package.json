@@ -1,11 +1,11 @@
 {
-  "name": "utcp-docs-mcp-server",
+  "name": "utcp-docs",
   "version": "1.0.0",
   "description": "MCP server providing UTCP documentation, validation, and code generation",
   "type": "module",
   "main": "dist/index.js",
   "bin": {
-    "utcp-mcp-server": "./dist/index.js"
+    "utcp-docs": "./dist/index.js"
   },
   "scripts": {
     "build": "tsc && mkdir -p dist/schemas dist/content && cp src/schemas/*.json dist/schemas/ && cp src/content/*.txt dist/content/ && chmod +x dist/index.js",
