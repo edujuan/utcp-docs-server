@@ -15,16 +15,8 @@ interface DocEntry {
   metadata?: Record<string, any>;
 }
 
-interface ParsedSection {
-  title: string;
-  content: string;
-  startLine: number;
-  endLine: number;
-}
-
 export class DocumentationService {
   private docs: DocEntry[] = [];
-  private sections: Map<string, ParsedSection[]> = new Map();
   private docsPath: string;
   private llmsContent: string = '';
 
@@ -109,6 +101,11 @@ export class DocumentationService {
   }
 
   search(query: string, section?: string, limit: number = 5, excerptLength: number = 700): SearchResult[] {
+    // Handle invalid limits
+    if (limit <= 0) {
+      return [];
+    }
+    
     const normalizedQuery = query.toLowerCase();
     const queryWords = normalizedQuery.split(/\s+/).filter(w => w.length > 2);
 
@@ -281,12 +278,6 @@ export class DocumentationService {
     return excerpt.length > maxLength 
       ? excerpt.substring(0, maxLength) + '...' 
       : excerpt;
-  }
-
-  getDocument(section: string, title: string): DocEntry | undefined {
-    return this.docs.find(
-      doc => doc.section === section && doc.title.toLowerCase() === title.toLowerCase()
-    );
   }
 
   getAllSections(): string[] {

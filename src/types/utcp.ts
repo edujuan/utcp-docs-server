@@ -145,9 +145,3 @@ export interface SearchResult {
   path: string;
 }
 
-export interface DocSection {
-  title: string;
-  content: string;
-  subsections?: DocSection[];
-}
-

@@ -4,47 +4,10 @@
  */
 
 import { UtcpManual, UtcpTool, HttpCallTemplate } from '../types/utcp.js';
-
-interface OpenApiSpec {
-  openapi: string;
-  info: {
-    title: string;
-    version: string;
-    description?: string;
-  };
-  servers?: Array<{
-    url: string;
-    description?: string;
-  }>;
-  paths: Record<string, Record<string, OpenApiOperation>>;
-  components?: {
-    securitySchemes?: Record<string, any>;
-    schemas?: Record<string, any>;
-  };
-  security?: Array<Record<string, string[]>>;
-}
-
-interface OpenApiOperation {
-  operationId?: string;
-  summary?: string;
-  description?: string;
-  parameters?: Array<{
-    name: string;
-    in: 'query' | 'header' | 'path' | 'cookie';
-    description?: string;
-    required?: boolean;
-    schema?: any;
-  }>;
-  requestBody?: {
-    content: Record<string, { schema: any }>;
-    required?: boolean;
-  };
-  responses?: Record<string, any>;
-  security?: Array<Record<string, string[]>>;
-}
+import type { OpenApiSpec, OpenApiOperation } from '../types/handlers.js';
 
 export class OpenApiConverter {
-  convertToUtcp(openApiSpec: OpenApiSpec, options?: ConversionOptions): UtcpManual {
+  convertToUtcp(openApiSpec: OpenApiSpec): UtcpManual {
     const tools: UtcpTool[] = [];
     const baseUrl = this.getBaseUrl(openApiSpec);
 
@@ -56,8 +19,7 @@ export class OpenApiConverter {
             path,
             method.toUpperCase(),
             operation,
-            baseUrl,
-            options
+            baseUrl
           );
           tools.push(tool);
         }
@@ -101,8 +63,7 @@ export class OpenApiConverter {
     path: string,
     method: string,
     operation: OpenApiOperation,
-    baseUrl: string,
-    options?: ConversionOptions
+    baseUrl: string
   ): UtcpTool {
     const toolName = this.generateToolName(operation, path, method);
     const description = operation.summary || operation.description || `${method} ${path}`;
@@ -173,7 +134,7 @@ export class OpenApiConverter {
     }
 
     // Add request body properties
-    if (operation.requestBody) {
+    if (operation.requestBody && operation.requestBody.content) {
       const content = operation.requestBody.content['application/json'];
       if (content?.schema) {
         const schema = content.schema;
@@ -358,11 +319,5 @@ export class OpenApiConverter {
       errors,
     };
   }
-}
-
-interface ConversionOptions {
-  includeAllEndpoints?: boolean;
-  filterTags?: string[];
-  baseUrl?: string;
 }
 

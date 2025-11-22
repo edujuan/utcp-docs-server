@@ -141,8 +141,6 @@ The server will search documentation and provide guidance.
 ## Next Steps
 
 - Read the [full README](README.md)
-- Check out [usage examples](docs/USAGE.md)
-- Browse [example manuals](docs/examples/)
 - View the [changelog](CHANGELOG.md)
 
 ## Get Help
