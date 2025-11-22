@@ -109,6 +109,14 @@ export interface GetBestPracticesArgs {
   topic?: 'naming' | 'authentication' | 'error-handling' | 'testing' | 'general';
 }
 
+export interface AskExpertArgs {
+  question: string;
+  conversation_history?: Array<{
+    role: 'user' | 'assistant';
+    content: string;
+  }>;
+}
+
 // MCP SDK compatible response types
 export interface ToolResponse {
   content: Array<{

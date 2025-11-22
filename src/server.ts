@@ -26,6 +26,7 @@ import type {
   ConvertOpenApiArgs,
   GetExamplesArgs,
   GetBestPracticesArgs,
+  AskExpertArgs,
 } from './types/handlers.js';
 
 export class UtcpDocumentationServer {
@@ -199,6 +200,20 @@ export class UtcpDocumentationServer {
               },
             },
           },
+          {
+            name: 'ask_utcp_expert',
+            description: 'Ask a UTCP expert agent (powered by OpenAI) any question about UTCP. The agent has deep knowledge of the entire UTCP specification and will provide detailed, accurate answers with examples and relevant documentation.',
+            inputSchema: {
+              type: 'object',
+              properties: {
+                question: {
+                  type: 'string',
+                  description: 'Your question about UTCP in natural language (e.g., "How do I authenticate with bearer tokens?", "What is body_template used for?", "Show me an example of SSE protocol")',
+                },
+              },
+              required: ['question'],
+            },
+          },
         ],
       };
     });
@@ -226,6 +241,9 @@ export class UtcpDocumentationServer {
 
           case 'get_best_practices':
             return await this.toolHandlers.getBestPractices(args as unknown as GetBestPracticesArgs);
+
+          case 'ask_utcp_expert':
+            return await this.toolHandlers.askExpert(args as unknown as AskExpertArgs);
 
           default:
             throw new Error(`Unknown tool: ${name}`);

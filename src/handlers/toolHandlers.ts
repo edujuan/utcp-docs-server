@@ -7,6 +7,8 @@ import { DocumentationService } from '../services/documentation.js';
 import { UtcpValidator } from '../services/validator.js';
 import { UtcpGenerator } from '../services/generator.js';
 import { OpenApiConverter } from '../services/converter.js';
+import { RAGService } from '../services/rag-service.js';
+import { UtcpAgent } from '../services/utcp-agent.js';
 import { getBestPracticesContent } from '../content/bestPractices.js';
 import { config } from '../config/index.js';
 import type {
@@ -16,16 +18,26 @@ import type {
   ConvertOpenApiArgs,
   GetExamplesArgs,
   GetBestPracticesArgs,
+  AskExpertArgs,
   ToolResponse,
 } from '../types/handlers.js';
 
 export class ToolHandlers {
+  private agent: UtcpAgent;
+  private ragService: RAGService;
+
   constructor(
     private docService: DocumentationService,
     private validator: UtcpValidator,
     private generator: UtcpGenerator,
     private converter: OpenApiConverter
-  ) {}
+  ) {
+    // Initialize RAG service for semantic search
+    this.ragService = new RAGService(docService);
+    
+    // Initialize agent with RAG service
+    this.agent = new UtcpAgent(this.ragService, generator);
+  }
 
   async searchDocs(args: SearchDocsArgs): Promise<ToolResponse> {
     const section = args.section === 'all' ? undefined : args.section;
@@ -202,6 +214,61 @@ export class ToolHandlers {
         },
       ],
     };
+  }
+
+  async askExpert(args: AskExpertArgs): Promise<ToolResponse> {
+    try {
+      const response = await this.agent.ask(
+        args.question,
+        args.conversation_history
+      );
+
+      // Format the response
+      let text = response.answer;
+
+      // Add sources at the end
+      if (response.sources.length > 0) {
+        text += '\n\n---\n\n### 📚 Sources\n\n';
+        response.sources.forEach((source, i) => {
+          text += `${i + 1}. **${source.title}** (${source.section}) - Relevance: ${source.relevance.toFixed(1)}\n`;
+        });
+      }
+
+      // Add examples if any
+      if (response.examples && response.examples.length > 0) {
+        text += '\n\n### 💡 Examples\n\n';
+        response.examples.forEach((example, i) => {
+          text += `**${i + 1}. ${example.title}**\n\n\`\`\`json\n${JSON.stringify(example.manual, null, 2)}\n\`\`\`\n\n`;
+        });
+      }
+
+      return {
+        content: [
+          {
+            type: 'text',
+            text,
+          },
+        ],
+      };
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      return {
+        content: [
+          {
+            type: 'text',
+            text: `❌ **Error**: ${errorMessage}\n\nIf you're missing an OpenAI API key, set the OPENAI_API_KEY environment variable.`,
+          },
+        ],
+        isError: true,
+      };
+    }
+  }
+
+  /**
+   * Expose RAG service for other tools to use
+   */
+  getRagService(): RAGService {
+    return this.ragService;
   }
 }
 

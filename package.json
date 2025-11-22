@@ -8,7 +8,7 @@
     "utcp-mcp-server": "./dist/index.js"
   },
   "scripts": {
-    "build": "tsc && mkdir -p dist/schemas && cp src/schemas/*.json dist/schemas/ && chmod +x dist/index.js",
+    "build": "tsc && mkdir -p dist/schemas dist/content && cp src/schemas/*.json dist/schemas/ && cp src/content/*.txt dist/content/ && chmod +x dist/index.js",
     "dev": "tsx src/index.ts",
     "watch": "tsc --watch",
     "test": "vitest",
@@ -27,12 +27,13 @@
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.0.4",
     "ajv": "^8.12.0",
-    "ajv-formats": "^3.0.1"
+    "ajv-formats": "^3.0.1",
+    "openai": "^6.9.1"
   },
   "devDependencies": {
     "@types/node": "^20.10.5",
-    "typescript": "^5.3.3",
     "tsx": "^4.7.0",
+    "typescript": "^5.3.3",
     "vitest": "^1.1.0"
   },
   "files": [
@@ -40,4 +41,3 @@
     "llms.txt"
   ]
 }
-

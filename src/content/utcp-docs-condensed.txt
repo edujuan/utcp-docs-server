@@ -1,0 +1,6500 @@
+================================================================================
+UTCP SPECIFICATION - COMPLETE DOCUMENTATION
+================================================================================
+
+This file combines all markdown documentation from the UTCP specification.
+Generated from 55 markdown files.
+
+Table of Contents:
+--------------------------------------------------------------------------------
+  - api/core/utcp/data/auth.md
+  - api/core/utcp/data/auth_implementations/api_key_auth.md
+  - api/core/utcp/data/auth_implementations/basic_auth.md
+  - api/core/utcp/data/auth_implementations/oauth2_auth.md
+  - api/core/utcp/data/call_template.md
+  - api/core/utcp/data/register_manual_response.md
+  - api/core/utcp/data/tool.md
+  - api/core/utcp/data/utcp_client_config.md
+  - api/core/utcp/data/utcp_manual.md
+  - api/core/utcp/data/variable_loader.md
+  - api/core/utcp/data/variable_loader_implementations/dot_env_variable_loader.md
+  - api/core/utcp/exceptions/utcp_serializer_validation_error.md
+  - api/core/utcp/exceptions/utcp_variable_not_found_exception.md
+  - api/core/utcp/implementations/default_variable_substitutor.md
+  - api/core/utcp/implementations/in_mem_tool_repository.md
+  - api/core/utcp/implementations/post_processors/filter_dict_post_processor.md
+  - api/core/utcp/implementations/post_processors/limit_strings_post_processor.md
+  - api/core/utcp/implementations/tag_search.md
+  - api/core/utcp/implementations/utcp_client_implementation.md
+  - api/core/utcp/interfaces/communication_protocol.md
+  - api/core/utcp/interfaces/concurrent_tool_repository.md
+  - api/core/utcp/interfaces/serializer.md
+  - api/core/utcp/interfaces/tool_post_processor.md
+  - api/core/utcp/interfaces/tool_search_strategy.md
+  - api/core/utcp/interfaces/variable_substitutor.md
+  - api/core/utcp/plugins/discovery.md
+  - api/core/utcp/plugins/plugin_loader.md
+  - api/core/utcp/utcp_client.md
+  - api/index.md
+  - api/plugins/communication_protocols/cli/src/utcp_cli/cli_call_template.md
+  - api/plugins/communication_protocols/cli/src/utcp_cli/cli_communication_protocol.md
+  - api/plugins/communication_protocols/http/src/utcp_http/http_call_template.md
+  - api/plugins/communication_protocols/http/src/utcp_http/http_communication_protocol.md
+  - api/plugins/communication_protocols/http/src/utcp_http/openapi_converter.md
+  - api/plugins/communication_protocols/http/src/utcp_http/sse_call_template.md
+  - api/plugins/communication_protocols/http/src/utcp_http/sse_communication_protocol.md
+  - api/plugins/communication_protocols/http/src/utcp_http/streamable_http_call_template.md
+  - api/plugins/communication_protocols/http/src/utcp_http/streamable_http_communication_protocol.md
+  - api/plugins/communication_protocols/mcp/src/utcp_mcp/mcp_call_template.md
+  - api/plugins/communication_protocols/mcp/src/utcp_mcp/mcp_communication_protocol.md
+  - api/plugins/communication_protocols/text/src/utcp_text/text_call_template.md
+  - api/plugins/communication_protocols/text/src/utcp_text/text_communication_protocol.md
+  - for-tool-providers.md
+  - implementation.md
+  - index.md
+  - migration-v0.1-to-v1.0.md
+  - protocols/cli.md
+  - protocols/http.md
+  - protocols/index.md
+  - protocols/mcp.md
+  - protocols/sse.md
+  - protocols/streamable-http.md
+  - protocols/text.md
+  - security.md
+  - utcp-vs-mcp.md
+--------------------------------------------------------------------------------
+
+
+================================================================================
+FILE: api/core/utcp/data/auth.md
+================================================================================
+
+---
+title: auth
+sidebar_label: auth
+---
+
+# auth
+
+**File:** `core/src/utcp/data/auth.py`
+
+### class Auth {#auth}
+
+<details>
+<summary>Documentation</summary>
+
+Authentication details for a provider.
+
+
+**Attributes**
+
+- **`auth_type`**: The authentication type identifier.
+</details>
+
+#### Fields:
+
+- auth_type: str
+
+---
+
+### class AuthSerializer ([Serializer](./../interfaces/serializer.md#serializer)[Auth]) {#authserializer}
+
+<details>
+<summary>Documentation</summary>
+
+[Serializer](./../interfaces/serializer.md#serializer) for authentication details.
+
+Defines the contract for serializers that convert authentication details to and from
+
+**Dictionaries For Storage Or Transmission. Serializers Are Responsible For**
+
+- Converting authentication details to dictionaries for storage or transmission
+- Converting dictionaries back to authentication details
+- Ensuring data consistency during serialization and deserialization
+</details>
+
+#### Fields:
+
+- auth_serializers: dict[str, [Serializer](./../interfaces/serializer.md#serializer)[Auth]]
+
+#### Methods:
+
+<details>
+<summary>to_dict(self, obj: Auth) -> dict</summary>
+
+Convert an Auth object to a dictionary.
+
+
+**Args**
+
+- **`obj`**: The Auth object to convert.
+
+
+
+**Returns**
+
+The dictionary converted from the Auth object.
+</details>
+
+<details>
+<summary>validate_dict(self, obj: dict) -> Auth</summary>
+
+Validate a dictionary and convert it to an Auth object.
+
+
+**Args**
+
+- **`obj`**: The dictionary to validate and convert.
+
+
+
+**Returns**
+
+The Auth object converted from the dictionary.
+</details>
+
+---
+
+
+
+================================================================================
+FILE: api/core/utcp/data/auth_implementations/api_key_auth.md
+================================================================================
+
+---
+title: api_key_auth
+sidebar_label: api_key_auth
+---
+
+# api_key_auth
+
+**File:** `core/src/utcp/data/auth_implementations/api_key_auth.py`
+
+### class ApiKeyAuth ([Auth](./../auth.md#auth)) {#apikeyauth}
+
+<details>
+<summary>Documentation</summary>
+
+Authentication using an API key.
+
+The key can be provided directly or sourced from an environment variable.
+Supports placement in headers, query parameters, or cookies.
+
+
+**Attributes**
+
+- **`auth_type`**: The authentication type identifier, always "api_key".
+- **`api_key`**: The API key for authentication. Values starting with '$' or formatted as '$\{\}' are
+  treated as an injected variable from environment or configuration.
+- **`var_name`**: The name of the header, query parameter, or cookie that
+  contains the API key.
+- **`location`**: Where to include the API key (header, query parameter, or cookie).
+</details>
+
+#### Fields:
+
+- auth_type: Literal['api_key']
+- api_key: str
+- var_name: str
+- location: Literal['header', 'query', 'cookie']
+
+---
+
+### class ApiKeyAuthSerializer ([Serializer](./../../interfaces/serializer.md#serializer)[ApiKeyAuth]) {#apikeyauthserializer}
+
+*No class documentation available*
+
+#### Methods:
+
+<details>
+<summary>to_dict(self, obj: ApiKeyAuth) -> dict</summary>
+
+Convert an ApiKeyAuth object to a dictionary.
+
+
+**Args**
+
+- **`obj`**: The ApiKeyAuth object to convert.
+
+
+
+**Returns**
+
+The dictionary converted from the ApiKeyAuth object.
+</details>
+
+<details>
+<summary>validate_dict(self, obj: dict) -> ApiKeyAuth</summary>
+
+Validate a dictionary and convert it to an ApiKeyAuth object.
+
+
+**Args**
+
+- **`obj`**: The dictionary to validate and convert.
+
+
+
+**Returns**
+
+The ApiKeyAuth object converted from the dictionary.
+</details>
+
+---
+
+
+
+================================================================================
+FILE: api/core/utcp/data/auth_implementations/basic_auth.md
+================================================================================
+
+---
+title: basic_auth
+sidebar_label: basic_auth
+---
+
+# basic_auth
+
+**File:** `core/src/utcp/data/auth_implementations/basic_auth.py`
+
+### class BasicAuth ([Auth](./../auth.md#auth)) {#basicauth}
+
+<details>
+<summary>Documentation</summary>
+
+Authentication using HTTP Basic Authentication.
+
+Uses the standard HTTP Basic Authentication scheme with username and password
+encoded in the Authorization header.
+
+
+**Attributes**
+
+- **`auth_type`**: The authentication type identifier, always "basic".
+- **`username`**: The username for basic authentication. Recommended to use injected variables.
+- **`password`**: The password for basic authentication. Recommended to use injected variables.
+</details>
+
+#### Fields:
+
+- auth_type: Literal['basic']
+- username: str
+- password: str
+
+---
+
+### class BasicAuthSerializer ([Serializer](./../../interfaces/serializer.md#serializer)[BasicAuth]) {#basicauthserializer}
+
+*No class documentation available*
+
+#### Methods:
+
+<details>
+<summary>to_dict(self, obj: BasicAuth) -> dict</summary>
+
+Convert a BasicAuth object to a dictionary.
+
+
+**Args**
+
+- **`obj`**: The BasicAuth object to convert.
+
+
+
+**Returns**
+
+The dictionary converted from the BasicAuth object.
+</details>
+
+<details>
+<summary>validate_dict(self, obj: dict) -> BasicAuth</summary>
+
+Validate a dictionary and convert it to a BasicAuth object.
+
+
+**Args**
+
+- **`obj`**: The dictionary to validate and convert.
+
+
+
+**Returns**
+
+The BasicAuth object converted from the dictionary.
+</details>
+
+---
+
+
+
+================================================================================
+FILE: api/core/utcp/data/auth_implementations/oauth2_auth.md
+================================================================================
+
+---
+title: oauth2_auth
+sidebar_label: oauth2_auth
+---
+
+# oauth2_auth
+
+**File:** `core/src/utcp/data/auth_implementations/oauth2_auth.py`
+
+### class OAuth2Auth ([Auth](./../auth.md#auth)) {#oauth2auth}
+
+<details>
+<summary>Documentation</summary>
+
+Authentication using OAuth2 client credentials flow.
+
+Implements the OAuth2 client credentials grant type for machine-to-machine
+authentication. The client automatically handles token acquisition and refresh.
+
+
+**Attributes**
+
+- **`auth_type`**: The authentication type identifier, always "oauth2".
+- **`token_url`**: The URL endpoint to fetch the OAuth2 access token from. Recommended to use injected variables.
+- **`client_id`**: The OAuth2 client identifier. Recommended to use injected variables.
+- **`client_secret`**: The OAuth2 client secret. Recommended to use injected variables.
+- **`scope`**: Optional scope parameter to limit the access token's permissions.
+</details>
+
+#### Fields:
+
+- auth_type: Literal['oauth2']
+- token_url: str
+- client_id: str
+- client_secret: str
+- scope: Optional[str]
+
+---
+
+### class OAuth2AuthSerializer ([Serializer](./../../interfaces/serializer.md#serializer)[OAuth2Auth]) {#oauth2authserializer}
+
+*No class documentation available*
+
+#### Methods:
+
+<details>
+<summary>to_dict(self, obj: OAuth2Auth) -> dict</summary>
+
+Convert an OAuth2Auth object to a dictionary.
+
+
+**Args**
+
+- **`obj`**: The OAuth2Auth object to convert.
+
+
+
+**Returns**
+
+The dictionary converted from the OAuth2Auth object.
+</details>
+
+<details>
+<summary>validate_dict(self, obj: dict) -> OAuth2Auth</summary>
+
+Validate a dictionary and convert it to an OAuth2Auth object.
+
+
+**Args**
+
+- **`obj`**: The dictionary to validate and convert.
+
+
+
+**Returns**
+
+The OAuth2Auth object converted from the dictionary.
+</details>
+
+---
+
+
+
+================================================================================
+FILE: api/core/utcp/data/call_template.md
+================================================================================
+
+---
+title: call_template
+sidebar_label: call_template
+---
+
+# call_template
+
+**File:** `core/src/utcp/data/call_template.py`
+
+### class CallTemplate {#calltemplate}
+
+<details>
+<summary>Documentation</summary>
+
+Base class for all UTCP tool providers.
+
+This is the abstract base class that all specific call template implementations
+inherit from. It provides the common fields that every provider must have.
+
+
+**Attributes**
+
+- **`name`**: Unique identifier for the provider. Defaults to a random UUID hex string.
+  Should be unique across all providers and recommended to be set to a human-readable name.
+  Can only contain letters, numbers and underscores. All special characters must be replaced with underscores.
+- **`call_template_type`**: The transport protocol type used by this provider.
+</details>
+
+#### Fields:
+
+- name: str
+- call_template_type: str
+- auth: Optional[[Auth](./auth.md#auth)]
+
+---
+
+### class CallTemplateSerializer ([Serializer](./../interfaces/serializer.md#serializer)[CallTemplate]) {#calltemplateserializer}
+
+<details>
+<summary>Documentation</summary>
+
+[Serializer](./../interfaces/serializer.md#serializer) for call templates.
+
+Defines the contract for serializers that convert call templates to and from
+
+**Dictionaries For Storage Or Transmission. Serializers Are Responsible For**
+
+- Converting call templates to dictionaries for storage or transmission
+- Converting dictionaries back to call templates
+- Ensuring data consistency during serialization and deserialization
+</details>
+
+#### Fields:
+
+- call_template_serializers: dict[str, [Serializer](./../interfaces/serializer.md#serializer)[CallTemplate]]
+
+#### Methods:
+
+<details>
+<summary>to_dict(self, obj: CallTemplate) -> dict</summary>
+
+Convert a CallTemplate object to a dictionary.
+
+
+**Args**
+
+- **`obj`**: The CallTemplate object to convert.
+
+
+
+**Returns**
+
+The dictionary converted from the CallTemplate object.
+</details>
+
+<details>
+<summary>validate_dict(self, obj: dict) -> CallTemplate</summary>
+
+Validate a dictionary and convert it to a CallTemplate object.
+
+
+**Args**
+
+- **`obj`**: The dictionary to validate and convert.
+
+
+
+**Returns**
+
+The CallTemplate object converted from the dictionary.
+</details>
+
+---
+
+
+
+================================================================================
+FILE: api/core/utcp/data/register_manual_response.md
+================================================================================
+
+---
+title: register_manual_response
+sidebar_label: register_manual_response
+---
+
+# register_manual_response
+
+**File:** `core/src/utcp/data/register_manual_response.py`
+
+### class RegisterManualResult {#registermanualresult}
+
+<details>
+<summary>Documentation</summary>
+
+Result of a manual registration.
+
+
+**Attributes**
+
+- **`manual_call_template`**: The call template of the registered manual.
+- **`manual`**: The registered manual.
+- **`success`**: Whether the registration was successful.
+- **`errors`**: List of error messages if registration failed.
+</details>
+
+#### Fields:
+
+- manual_call_template: [CallTemplate](./call_template.md#calltemplate)
+- manual: [UtcpManual](./utcp_manual.md#utcpmanual)
+- success: bool
+- errors: List[str]
+
+---
+
+
+
+================================================================================
+FILE: api/core/utcp/data/tool.md
+================================================================================
+
+---
+title: tool
+sidebar_label: tool
+---
+
+# tool
+
+**File:** `core/src/utcp/data/tool.py`
+
+### class JsonSchema {#jsonschema}
+
+<details>
+<summary>Documentation</summary>
+
+JSON Schema for tool inputs and outputs.
+
+
+**Attributes**
+
+- **`schema_`**: Optional schema identifier.
+- **`id_`**: Optional schema identifier.
+- **`title`**: Optional schema title.
+- **`description`**: Optional schema description.
+- **`type`**: Optional schema type.
+- **`properties`**: Optional schema properties.
+- **`items`**: Optional schema items.
+- **`required`**: Optional schema required fields.
+- **`enum`**: Optional schema enum values.
+- **`const`**: Optional schema constant value.
+- **`default`**: Optional schema default value.
+- **`format`**: Optional schema format.
+- **`additionalProperties`**: Optional schema additional properties.
+</details>
+
+#### Fields:
+
+- schema_: Optional[str]
+- id_: Optional[str]
+- title: Optional[str]
+- description: Optional[str]
+- type: Optional[Union[str, List[str]]]
+- properties: Optional[Dict[str, 'JsonSchema']]
+- items: Optional[Union['JsonSchema', List['JsonSchema']]]
+- required: Optional[List[str]]
+- enum: Optional[List[JsonType]]
+- const: Optional[JsonType]
+- default: Optional[JsonType]
+- format: Optional[str]
+- additionalProperties: Optional[Union[bool, 'JsonSchema']]
+- pattern: Optional[str]
+- minimum: Optional[float]
+- maximum: Optional[float]
+- minLength: Optional[int]
+- maxLength: Optional[int]
+- `model_config`
+
+---
+
+### class JsonSchemaSerializer ([Serializer](./../interfaces/serializer.md#serializer)[JsonSchema]) {#jsonschemaserializer}
+
+<details>
+<summary>Documentation</summary>
+
+[Serializer](./../interfaces/serializer.md#serializer) for JSON Schema.
+
+Defines the contract for serializers that convert JSON Schema to and from
+
+**Dictionaries For Storage Or Transmission. Serializers Are Responsible For**
+
+- Converting JSON Schema to dictionaries for storage or transmission
+- Converting dictionaries back to JSON Schema
+- Ensuring data consistency during serialization and deserialization
+</details>
+
+#### Methods:
+
+<details>
+<summary>to_dict(self, obj: JsonSchema) -> dict</summary>
+
+Convert a JsonSchema object to a dictionary.
+
+
+**Args**
+
+- **`obj`**: The JsonSchema object to convert.
+
+
+
+**Returns**
+
+The dictionary converted from the JsonSchema object.
+</details>
+
+<details>
+<summary>validate_dict(self, obj: dict) -> JsonSchema</summary>
+
+Validate a dictionary and convert it to a JsonSchema object.
+
+
+**Args**
+
+- **`obj`**: The dictionary to validate and convert.
+
+
+
+**Returns**
+
+The JsonSchema object converted from the dictionary.
+</details>
+
+---
+
+### class Tool {#tool}
+
+<details>
+<summary>Documentation</summary>
+
+Definition of a UTCP tool.
+
+Represents a callable tool with its metadata, input/output schemas,
+and provider configuration. Tools are the fundamental units of
+functionality in the UTCP ecosystem.
+
+
+**Attributes**
+
+- **`name`**: Unique identifier for the tool, typically in format "provider.tool_name".
+- **`description`**: Human-readable description of what the tool does.
+- **`inputs`**: JSON Schema defining the tool's input parameters.
+- **`outputs`**: JSON Schema defining the tool's return value structure.
+- **`tags`**: List of tags for categorization and search.
+- **`average_response_size`**: Optional hint about typical response size in bytes.
+- **`tool_call_template`**: [CallTemplate](./call_template.md#calltemplate) configuration for accessing this tool.
+</details>
+
+#### Fields:
+
+- name: str
+- description: str
+- inputs: JsonSchema
+- outputs: JsonSchema
+- tags: List[str]
+- average_response_size: Optional[int]
+- tool_call_template: [CallTemplate](./call_template.md#calltemplate)
+
+---
+
+### class ToolSerializer ([Serializer](./../interfaces/serializer.md#serializer)[Tool]) {#toolserializer}
+
+<details>
+<summary>Documentation</summary>
+
+[Serializer](./../interfaces/serializer.md#serializer) for tools.
+
+Defines the contract for serializers that convert tools to and from
+
+**Dictionaries For Storage Or Transmission. Serializers Are Responsible For**
+
+- Converting tools to dictionaries for storage or transmission
+- Converting dictionaries back to tools
+- Ensuring data consistency during serialization and deserialization
+</details>
+
+#### Methods:
+
+<details>
+<summary>to_dict(self, obj: Tool) -> dict</summary>
+
+Convert a Tool object to a dictionary.
+
+
+**Args**
+
+- **`obj`**: The Tool object to convert.
+
+
+
+**Returns**
+
+The dictionary converted from the Tool object.
+</details>
+
+<details>
+<summary>validate_dict(self, obj: dict) -> Tool</summary>
+
+Validate a dictionary and convert it to a Tool object.
+
+
+**Args**
+
+- **`obj`**: The dictionary to validate and convert.
+
+
+
+**Returns**
+
+The Tool object converted from the dictionary.
+</details>
+
+---
+
+
+
+================================================================================
+FILE: api/core/utcp/data/utcp_client_config.md
+================================================================================
+
+---
+title: utcp_client_config
+sidebar_label: utcp_client_config
+---
+
+# utcp_client_config
+
+**File:** `core/src/utcp/data/utcp_client_config.py`
+
+### class UtcpClientConfig {#utcpclientconfig}
+
+<details>
+<summary>Documentation</summary>
+
+Configuration model for UTCP client setup.
+
+Provides comprehensive configuration options for UTCP clients including
+variable definitions, provider file locations, and variable loading
+mechanisms. Supports hierarchical variable resolution with multiple
+sources.
+
+
+**Variable Resolution Order**
+
+1. Direct variables dictionary
+2. Custom variable loaders (in order)
+3. Environment variables
+
+
+
+**Attributes**
+
+variables for substitution.
+variable loader configurations for loading variables from external
+sources like .env files or remote services.
+repository, which manages the storage and retrieval of tools.
+Defaults to an in-memory repository.
+search strategy, defining how tools are looked up. Defaults to a
+tag and description-based search.
+configurations to be applied after a tool call.
+call templates for registering tools that don't have a provider.
+
+
+
+**Example**
+
+```python
+    config = UtcpClientConfig(
+        variables={"MANUAL__NAME_API_KEY_NAME": "$REMAPPED_API_KEY"},
+        load_variables_from=[
+            VariableLoaderSerializer().validate_dict({"variable_loader_type": "dotenv", "env_file_path": ".env"})
+        ],
+        tool_repository={
+            "tool_repository_type": "in_memory"
+        },
+        tool_search_strategy={
+            "tool_search_strategy_type": "tag_and_description_word_match"
+        },
+        post_processing=[],
+        manual_call_templates=[]
+    )
+```
+</details>
+
+#### Fields:
+
+- variables: Optional[Dict[str, str]]
+- load_variables_from: Optional[List[[VariableLoader](./variable_loader.md#variableloader)]]
+- tool_repository: [ConcurrentToolRepository](./../interfaces/concurrent_tool_repository.md#concurrenttoolrepository)
+- tool_search_strategy: [ToolSearchStrategy](./../interfaces/tool_search_strategy.md#toolsearchstrategy)
+- post_processing: List[[ToolPostProcessor](./../interfaces/tool_post_processor.md#toolpostprocessor)]
+- manual_call_templates: List[[CallTemplate](./call_template.md#calltemplate)]
+
+---
+
+### class UtcpClientConfigSerializer ([Serializer](./../interfaces/serializer.md#serializer)[UtcpClientConfig]) {#utcpclientconfigserializer}
+
+<details>
+<summary>Documentation</summary>
+
+[Serializer](./../interfaces/serializer.md#serializer) for UTCP client configurations.
+
+Defines the contract for serializers that convert UTCP client configurations to and from
+
+**Dictionaries For Storage Or Transmission. Serializers Are Responsible For**
+
+- Converting UTCP client configurations to dictionaries for storage or transmission
+- Converting dictionaries back to UTCP client configurations
+- Ensuring data consistency during serialization and deserialization
+</details>
+
+#### Methods:
+
+<details>
+<summary>to_dict(self, obj: UtcpClientConfig) -> dict</summary>
+
+Convert a UtcpClientConfig object to a dictionary.
+
+
+**Args**
+
+- **`obj`**: The UtcpClientConfig object to convert.
+
+
+
+**Returns**
+
+The dictionary converted from the UtcpClientConfig object.
+</details>
+
+<details>
+<summary>validate_dict(self, data: dict) -> UtcpClientConfig</summary>
+
+Validate a dictionary and convert it to a UtcpClientConfig object.
+
+
+**Args**
+
+- **`data`**: The dictionary to validate and convert.
+
+
+
+**Returns**
+
+The UtcpClientConfig object converted from the dictionary.
+</details>
+
+---
+
+
+
+================================================================================
+FILE: api/core/utcp/data/utcp_manual.md
+================================================================================
+
+---
+title: utcp_manual
+sidebar_label: utcp_manual
+---
+
+# utcp_manual
+
+**File:** `core/src/utcp/data/utcp_manual.py`
+
+### class UtcpManual {#utcpmanual}
+
+<details>
+<summary>Documentation</summary>
+
+Standard format for tool provider responses during discovery.
+
+Represents the complete set of tools available from a provider, along
+with version information for compatibility checking. This format is
+returned by tool providers when clients query for available tools
+(e.g., through the `/utcp` endpoint or similar discovery mechanisms).
+
+The manual serves as the authoritative source of truth for what tools
+a provider offers and how they should be invoked.
+
+
+**Attributes**
+
+- **`version`**: UTCP protocol version supported by the provider.
+  Defaults to the current library version.
+- **`tools`**: List of available tools with their complete configurations
+  including input/output schemas, descriptions, and metadata.
+
+
+
+**Example**
+
+```python
+    @utcp_tool
+
+
+**Def Tool1()**
+
+pass
+
+@utcp_tool
+
+
+**Def Tool2()**
+
+pass
+
+# Create a manual from registered tools
+manual = UtcpManual.create_from_decorators()
+
+# Manual with specific tools
+manual = UtcpManual.create_from_decorators(
+manual_version="1.0.0",
+exclude=["tool1"]
+)
+```
+</details>
+
+#### Fields:
+
+- utcp_version: str
+- manual_version: str
+- tools: List[[Tool](./tool.md#tool)]
+
+---
+
+### class UtcpManualSerializer ([Serializer](./../interfaces/serializer.md#serializer)[UtcpManual]) {#utcpmanualserializer}
+
+*No class documentation available*
+
+#### Methods:
+
+<details>
+<summary>to_dict(self, obj: UtcpManual) -> dict</summary>
+
+Convert a UtcpManual object to a dictionary.
+
+
+**Args**
+
+- **`obj`**: The UtcpManual object to convert.
+
+
+
+**Returns**
+
+The dictionary converted from the UtcpManual object.
+</details>
+
+<details>
+<summary>validate_dict(self, data: dict) -> UtcpManual</summary>
+
+Validate a dictionary and convert it to a UtcpManual object.
+
+
+**Args**
+
+- **`data`**: The dictionary to validate and convert.
+
+
+
+**Returns**
+
+The UtcpManual object converted from the dictionary.
+</details>
+
+---
+
+
+
+================================================================================
+FILE: api/core/utcp/data/variable_loader.md
+================================================================================
+
+---
+title: variable_loader
+sidebar_label: variable_loader
+---
+
+# variable_loader
+
+**File:** `core/src/utcp/data/variable_loader.py`
+
+### class VariableLoader {#variableloader}
+
+<details>
+<summary>Documentation</summary>
+
+Abstract base class for variable loading configurations.
+
+Defines the interface for variable loaders that can retrieve variable
+values from different sources such as files, databases, or external
+services. Implementations provide specific loading mechanisms while
+maintaining a consistent interface.
+
+
+**Attributes**
+
+- **`variable_loader_type`**: Type identifier for the variable loader.
+</details>
+
+#### Fields:
+
+- variable_loader_type: str
+
+#### Methods:
+
+<details>
+<summary>get(self, key: str) -> Optional[str]</summary>
+
+Retrieve a variable value by key.
+
+
+**Args**
+
+- **`key`**: Variable name to retrieve.
+
+
+
+**Returns**
+
+Variable value if found, None otherwise.
+</details>
+
+---
+
+### class VariableLoaderSerializer ([Serializer](./../interfaces/serializer.md#serializer)[VariableLoader]) {#variableloaderserializer}
+
+*No class documentation available*
+
+#### Fields:
+
+- loader_serializers: Dict[str, Type[[Serializer](./../interfaces/serializer.md#serializer)[VariableLoader]]]
+
+#### Methods:
+
+<details>
+<summary>to_dict(self, obj: VariableLoader) -> dict</summary>
+
+Convert a VariableLoader object to a dictionary.
+
+
+**Args**
+
+- **`obj`**: The VariableLoader object to convert.
+
+
+
+**Returns**
+
+The dictionary converted from the VariableLoader object.
+</details>
+
+<details>
+<summary>validate_dict(self, data: dict) -> VariableLoader</summary>
+
+Validate a dictionary and convert it to a VariableLoader object.
+
+
+**Args**
+
+- **`data`**: The dictionary to validate and convert.
+
+
+
+**Returns**
+
+The VariableLoader object converted from the dictionary.
+</details>
+
+---
+
+
+
+================================================================================
+FILE: api/core/utcp/data/variable_loader_implementations/dot_env_variable_loader.md
+================================================================================
+
+---
+title: dot_env_variable_loader
+sidebar_label: dot_env_variable_loader
+---
+
+# dot_env_variable_loader
+
+**File:** `core/src/utcp/data/variable_loader_implementations/dot_env_variable_loader.py`
+
+### class DotEnvVariableLoader ([VariableLoader](./../variable_loader.md#variableloader)) {#dotenvvariableloader}
+
+<details>
+<summary>Documentation</summary>
+
+Environment file variable loader implementation.
+
+Loads variables from .env files using the dotenv format. This loader
+supports the standard key=value format with optional quoting and
+comment support provided by the python-dotenv library.
+
+
+**Attributes**
+
+- **`env_file_path`**: Path to the .env file to load variables from.
+
+
+
+**Example**
+
+```python
+    loader = DotEnvVariableLoader(env_file_path=".env")
+    api_key = loader.get("API_KEY")
+```
+</details>
+
+#### Fields:
+
+- variable_loader_type: Literal['dotenv']
+- env_file_path: str
+
+#### Methods:
+
+<details>
+<summary>get(self, key: str) -> Optional[str]</summary>
+
+Load a variable from the configured .env file.
+
+
+**Args**
+
+- **`key`**: Variable name to retrieve from the environment file.
+
+
+
+**Returns**
+
+Variable value if found in the file, None otherwise.
+</details>
+
+---
+
+### class DotEnvVariableLoaderSerializer ([Serializer](./../../interfaces/serializer.md#serializer)[DotEnvVariableLoader]) {#dotenvvariableloaderserializer}
+
+*No class documentation available*
+
+#### Methods:
+
+<details>
+<summary>to_dict(self, obj: DotEnvVariableLoader) -> dict</summary>
+
+Convert a DotEnvVariableLoader object to a dictionary.
+
+
+**Args**
+
+- **`obj`**: The DotEnvVariableLoader object to convert.
+
+
+
+**Returns**
+
+The dictionary converted from the DotEnvVariableLoader object.
+</details>
+
+<details>
+<summary>validate_dict(self, data: dict) -> DotEnvVariableLoader</summary>
+
+Validate a dictionary and convert it to a DotEnvVariableLoader object.
+
+
+**Args**
+
+- **`data`**: The dictionary to validate and convert.
+
+
+
+**Returns**
+
+The DotEnvVariableLoader object converted from the dictionary.
+</details>
+
+---
+
+
+
+================================================================================
+FILE: api/core/utcp/exceptions/utcp_serializer_validation_error.md
+================================================================================
+
+---
+title: utcp_serializer_validation_error
+sidebar_label: utcp_serializer_validation_error
+---
+
+# utcp_serializer_validation_error
+
+**File:** `core/src/utcp/exceptions/utcp_serializer_validation_error.py`
+
+### class UtcpSerializerValidationError {#utcpserializervalidationerror}
+
+<details>
+<summary>Documentation</summary>
+
+Exception raised when a serializer validation fails.
+
+Thrown by serializers when they cannot validate or convert data structures
+due to invalid format, missing required fields, or type mismatches.
+Contains the original validation error details for debugging.
+
+
+**Usage**
+
+Typically caught when loading configuration files or processing
+external data that doesn't conform to UTCP specifications.
+</details>
+
+---
+
+
+
+================================================================================
+FILE: api/core/utcp/exceptions/utcp_variable_not_found_exception.md
+================================================================================
+
+---
+title: utcp_variable_not_found_exception
+sidebar_label: utcp_variable_not_found_exception
+---
+
+# utcp_variable_not_found_exception
+
+**File:** `core/src/utcp/exceptions/utcp_variable_not_found_exception.py`
+
+### class UtcpVariableNotFound {#utcpvariablenotfound}
+
+<details>
+<summary>Documentation</summary>
+
+Exception raised when a required variable cannot be found.
+
+This exception is thrown during variable substitution when a referenced
+variable cannot be resolved through any of the configured variable sources.
+It provides information about which variable was missing to help with
+debugging configuration issues.
+
+
+**Attributes**
+
+- **`variable_name`**: The name of the variable that could not be found.
+</details>
+
+#### Fields:
+
+- variable_name: str
+
+#### Methods:
+
+<details>
+<summary>__init__(self, variable_name: str)</summary>
+
+Initialize the exception with the missing variable name.
+
+
+**Args**
+
+- **`variable_name`**: Name of the variable that could not be found.
+</details>
+
+---
+
+
+
+================================================================================
+FILE: api/core/utcp/implementations/default_variable_substitutor.md
+================================================================================
+
+---
+title: default_variable_substitutor
+sidebar_label: default_variable_substitutor
+---
+
+# default_variable_substitutor
+
+**File:** `core/src/utcp/implementations/default_variable_substitutor.py`
+
+### class DefaultVariableSubstitutor ([VariableSubstitutor](./../interfaces/variable_substitutor.md#variablesubstitutor)) {#defaultvariablesubstitutor}
+
+<details>
+<summary>Documentation</summary>
+
+Default implementation of variable substitution.
+
+Provides a hierarchical variable resolution system that searches for
+
+**Variables In The Following Order**
+
+1. Configuration variables (exact match)
+2. Custom variable loaders (in order)
+3. Environment variables
+
+
+
+**Features**
+
+- Provider-specific variable namespacing
+- Hierarchical variable resolution
+- Recursive substitution in nested data structures
+- Variable discovery for validation
+
+
+
+**Variable Namespacing**
+
+Provider-specific variables are prefixed with the provider name
+to avoid conflicts. For example, a variable 'api_key' for provider
+'web_scraper' becomes 'web__scraper_api_key' internally.
+</details>
+
+#### Methods:
+
+<details>
+<summary>substitute(self, obj: dict | list | str, config: [UtcpClientConfig](./../data/utcp_client_config.md#utcpclientconfig), variable_namespace: Optional[str]) -> Any</summary>
+
+Recursively substitute variables in nested data structures.
+
+Performs deep substitution on dictionaries, lists, and strings.
+Non-string types are returned unchanged. String values are scanned
+for variable references using $\{VAR\} and $VAR syntax.
+
+
+**Args**
+
+- **`obj`**: Object to perform substitution on. Can be any type.
+- **`config`**: UTCP client configuration containing variable sources.
+- **`variable_namespace`**: Optional variable namespace.
+
+
+
+**Returns**
+
+Object with all variable references replaced. Structure and
+non-string values are preserved.
+
+
+
+**Raises**
+
+- **`[UtcpVariableNotFound](./../exceptions/utcp_variable_not_found_exception.md#utcpvariablenotfound)`**: If any referenced variable cannot be resolved.
+- **`ValueError`**: If variable_namespace contains invalid characters.
+
+
+
+**Example**
+
+```python
+    substitutor = DefaultVariableSubstitutor()
+    result = substitutor.substitute(
+        {"url": "https://${HOST}/api", "port": 8080},
+        config,
+        "my_provider"
+    )
+    # Returns: {"url": "https://api.example.com/api", "port": 8080}
+```
+</details>
+
+<details>
+<summary>find_required_variables(self, obj: dict | list | str, variable_namespace: Optional[str]) -> List[str]</summary>
+
+Recursively discover all variable references in a data structure.
+
+Scans the object for variable references using $\{VAR\} and $VAR syntax,
+returning fully-qualified variable names with variable namespacing.
+Useful for validation and dependency analysis.
+
+
+**Args**
+
+- **`obj`**: Object to scan for variable references.
+- **`variable_namespace`**: Variable namespace used for variable namespacing.
+  Variable names are prefixed with this variable namespace.
+
+
+
+**Raises**
+
+- **`ValueError`**: If variable_namespace contains invalid characters.
+
+
+
+**Returns**
+
+List of fully-qualified variable names found in the object.
+
+
+
+**Example**
+
+```python
+    substitutor = DefaultVariableSubstitutor()
+    vars = substitutor.find_required_variables(
+        {"url": "https://${HOST}/api", "key": "$API_KEY"},
+        "web_api"
+    )
+    # Returns: ["web__api_HOST", "web__api_API_KEY"]
+```
+</details>
+
+---
+
+
+
+================================================================================
+FILE: api/core/utcp/implementations/in_mem_tool_repository.md
+================================================================================
+
+---
+title: in_mem_tool_repository
+sidebar_label: in_mem_tool_repository
+---
+
+# in_mem_tool_repository
+
+**File:** `core/src/utcp/implementations/in_mem_tool_repository.py`
+
+### class InMemToolRepository ([ConcurrentToolRepository](./../interfaces/concurrent_tool_repository.md#concurrenttoolrepository)) {#inmemtoolrepository}
+
+*No class documentation available*
+
+#### Methods:
+
+<details>
+<summary>async save_manual(self, manual_call_template: [CallTemplate](./../data/call_template.md#calltemplate), manual: [UtcpManual](./../data/utcp_manual.md#utcpmanual)) -> None</summary>
+
+Save a manual and its associated tools.
+
+
+**Args**
+
+- **`manual_call_template`**: The manual call template to save.
+- **`manual`**: The manual to save.
+</details>
+
+<details>
+<summary>async remove_manual(self, manual_name: str) -> bool</summary>
+
+Remove a manual and its associated tools.
+
+
+**Args**
+
+- **`manual_name`**: The name of the manual to remove.
+
+
+
+**Returns**
+
+True if the manual was removed, False otherwise.
+</details>
+
+<details>
+<summary>async remove_tool(self, tool_name: str) -> bool</summary>
+
+Remove a tool from the repository.
+
+
+**Args**
+
+- **`tool_name`**: The name of the tool to remove.
+
+
+
+**Returns**
+
+True if the tool was removed, False otherwise.
+</details>
+
+<details>
+<summary>async get_tool(self, tool_name: str) -> Optional[[Tool](./../data/tool.md#tool)]</summary>
+
+Get a tool by name.
+
+
+**Args**
+
+- **`tool_name`**: The name of the tool to get.
+
+
+
+**Returns**
+
+The tool if it exists, None otherwise.
+</details>
+
+<details>
+<summary>async get_tools(self) -> List[[Tool](./../data/tool.md#tool)]</summary>
+
+Get all tools in the repository.
+
+
+**Returns**
+
+A list of all tools in the repository.
+</details>
+
+<details>
+<summary>async get_tools_by_manual(self, manual_name: str) -> Optional[List[[Tool](./../data/tool.md#tool)]]</summary>
+
+Get all tools associated with a manual.
+
+
+**Args**
+
+- **`manual_name`**: The name of the manual to get tools for.
+
+
+
+**Returns**
+
+A list of tools associated with the manual, or None if the manual does not exist.
+</details>
+
+<details>
+<summary>async get_manual(self, manual_name: str) -> Optional[[UtcpManual](./../data/utcp_manual.md#utcpmanual)]</summary>
+
+Get a manual by name.
+
+
+**Args**
+
+- **`manual_name`**: The name of the manual to get.
+
+
+
+**Returns**
+
+The manual if it exists, None otherwise.
+</details>
+
+<details>
+<summary>async get_manuals(self) -> List[[UtcpManual](./../data/utcp_manual.md#utcpmanual)]</summary>
+
+Get all manuals in the repository.
+
+
+**Returns**
+
+A list of all manuals in the repository.
+</details>
+
+<details>
+<summary>async get_manual_call_template(self, manual_call_template_name: str) -> Optional[[CallTemplate](./../data/call_template.md#calltemplate)]</summary>
+
+Get a manual call template by name.
+
+
+**Args**
+
+- **`manual_call_template_name`**: The name of the manual call template to get.
+
+
+
+**Returns**
+
+The manual call template if it exists, None otherwise.
+</details>
+
+<details>
+<summary>async get_manual_call_templates(self) -> List[[CallTemplate](./../data/call_template.md#calltemplate)]</summary>
+
+Get all manual call templates in the repository.
+
+
+**Returns**
+
+A list of all manual call templates in the repository.
+</details>
+
+---
+
+### class InMemToolRepositoryConfigSerializer ([Serializer](./../interfaces/serializer.md#serializer)[InMemToolRepository]) {#inmemtoolrepositoryconfigserializer}
+
+*No class documentation available*
+
+#### Methods:
+
+<details>
+<summary>to_dict(self, obj: InMemToolRepository) -> dict</summary>
+
+Convert an `InMemToolRepository` instance to a dictionary.
+
+
+**Args**
+
+- **`obj`**: The `InMemToolRepository` instance to convert.
+
+
+
+**Returns**
+
+A dictionary representing the `InMemToolRepository` instance.
+</details>
+
+<details>
+<summary>validate_dict(self, data: dict) -> InMemToolRepository</summary>
+
+Convert a dictionary to an `InMemToolRepository` instance.
+
+
+**Args**
+
+- **`data`**: The dictionary to convert.
+
+
+
+**Returns**
+
+An `InMemToolRepository` instance representing the dictionary.
+</details>
+
+---
+
+
+
+================================================================================
+FILE: api/core/utcp/implementations/post_processors/filter_dict_post_processor.md
+================================================================================
+
+---
+title: filter_dict_post_processor
+sidebar_label: filter_dict_post_processor
+---
+
+# filter_dict_post_processor
+
+**File:** `core/src/utcp/implementations/post_processors/filter_dict_post_processor.py`
+
+### class FilterDictPostProcessor ([ToolPostProcessor](./../../interfaces/tool_post_processor.md#toolpostprocessor)) {#filterdictpostprocessor}
+
+<details>
+<summary>Documentation</summary>
+
+Post-processor that filters dictionary keys from tool results.
+
+Provides flexible filtering capabilities to include or exclude specific keys
+from dictionary results, with support for nested dictionaries and lists.
+Can be configured to apply filtering only to specific tools or manuals.
+
+
+**Attributes**
+
+- **`tool_post_processor_type`**: Always "filter_dict" for this processor.
+- **`exclude_keys`**: List of keys to remove from dictionary results.
+- **`only_include_keys`**: List of keys to keep in dictionary results (all others removed).
+- **`exclude_tools`**: List of tool names to skip processing for.
+- **`only_include_tools`**: List of tool names to process (all others skipped).
+- **`exclude_manuals`**: List of manual names to skip processing for.
+- **`only_include_manuals`**: List of manual names to process (all others skipped).
+</details>
+
+#### Fields:
+
+- tool_post_processor_type: Literal['filter_dict']
+- exclude_keys: Optional[List[str]]
+- only_include_keys: Optional[List[str]]
+- exclude_tools: Optional[List[str]]
+- only_include_tools: Optional[List[str]]
+- exclude_manuals: Optional[List[str]]
+- only_include_manuals: Optional[List[str]]
+
+---
+
+### class FilterDictPostProcessorConfigSerializer ([Serializer](./../../interfaces/serializer.md#serializer)[FilterDictPostProcessor]) {#filterdictpostprocessorconfigserializer}
+
+*No class documentation available*
+
+---
+
+
+
+================================================================================
+FILE: api/core/utcp/implementations/post_processors/limit_strings_post_processor.md
+================================================================================
+
+---
+title: limit_strings_post_processor
+sidebar_label: limit_strings_post_processor
+---
+
+# limit_strings_post_processor
+
+**File:** `core/src/utcp/implementations/post_processors/limit_strings_post_processor.py`
+
+### class LimitStringsPostProcessor ([ToolPostProcessor](./../../interfaces/tool_post_processor.md#toolpostprocessor)) {#limitstringspostprocessor}
+
+<details>
+<summary>Documentation</summary>
+
+Post-processor that limits the length of string values in tool results.
+
+Truncates string values to a specified maximum length to prevent
+excessively large responses. Processes nested dictionaries and lists
+recursively. Can be configured to apply limiting only to specific
+tools or manuals.
+
+
+**Attributes**
+
+- **`tool_post_processor_type`**: Always "limit_strings" for this processor.
+- **`limit`**: Maximum length for string values (default: 10000 characters).
+- **`exclude_tools`**: List of tool names to skip processing for.
+- **`only_include_tools`**: List of tool names to process (all others skipped).
+- **`exclude_manuals`**: List of manual names to skip processing for.
+- **`only_include_manuals`**: List of manual names to process (all others skipped).
+</details>
+
+#### Fields:
+
+- tool_post_processor_type: Literal['limit_strings']
+- limit: int
+- exclude_tools: Optional[List[str]]
+- only_include_tools: Optional[List[str]]
+- exclude_manuals: Optional[List[str]]
+- only_include_manuals: Optional[List[str]]
+
+---
+
+### class LimitStringsPostProcessorConfigSerializer ([Serializer](./../../interfaces/serializer.md#serializer)[LimitStringsPostProcessor]) {#limitstringspostprocessorconfigserializer}
+
+*No class documentation available*
+
+---
+
+
+
+================================================================================
+FILE: api/core/utcp/implementations/tag_search.md
+================================================================================
+
+---
+title: tag_search
+sidebar_label: tag_search
+---
+
+# tag_search
+
+**File:** `core/src/utcp/implementations/tag_search.py`
+
+### class TagAndDescriptionWordMatchStrategy ([ToolSearchStrategy](./../interfaces/tool_search_strategy.md#toolsearchstrategy)) {#taganddescriptionwordmatchstrategy}
+
+<details>
+<summary>Documentation</summary>
+
+Tag and description word match strategy.
+
+
+**Implements A Weighted Scoring System That Matches Tools Based On**
+
+1. Tag matches (higher weight)
+2. Description word matches (lower weight)
+
+The strategy normalizes queries to lowercase, extracts words using regex,
+and calculates relevance scores for each tool. Results are sorted by
+score in descending order.
+
+
+
+**Attributes**
+
+- **`tool_search_strategy_type`**: Always "tag_and_description_word_match".
+- **`description_weight`**: Weight multiplier for description word matches (default: 1.0).
+- **`tag_weight`**: Weight multiplier for tag matches (default: 3.0).
+
+
+
+**Scoring Algorithm**
+
+- Each matching tag contributes tag_weight points
+- Each matching description word contributes description_weight points
+- Tools with higher scores are ranked first
+- Tools with zero score are included in results (ranked last)
+</details>
+
+#### Fields:
+
+- tool_search_strategy_type: Literal['tag_and_description_word_match']
+- description_weight: float
+- tag_weight: float
+
+#### Methods:
+
+<details>
+<summary>async search_tools(self, tool_repository: [ConcurrentToolRepository](./../interfaces/concurrent_tool_repository.md#concurrenttoolrepository), query: str, limit: int, any_of_tags_required: Optional[List[str]]) -> List[[Tool](./../data/tool.md#tool)]</summary>
+
+Search for tools based on the given query.
+
+
+**Args**
+
+- **`tool_repository`**: The tool repository to search in.
+- **`query`**: The query to search for.
+- **`limit`**: The maximum number of results to return.
+- **`any_of_tags_required`**: A list of tags that must be present in the tool.
+
+
+
+**Returns**
+
+A list of tools that match the query.
+</details>
+
+---
+
+### class TagAndDescriptionWordMatchStrategyConfigSerializer ([Serializer](./../interfaces/serializer.md#serializer)[TagAndDescriptionWordMatchStrategy]) {#taganddescriptionwordmatchstrategyconfigserializer}
+
+*No class documentation available*
+
+#### Methods:
+
+<details>
+<summary>to_dict(self, obj: TagAndDescriptionWordMatchStrategy) -> dict</summary>
+
+Convert a `TagAndDescriptionWordMatchStrategy` instance to a dictionary.
+
+
+**Args**
+
+- **`obj`**: The `TagAndDescriptionWordMatchStrategy` instance to convert.
+
+
+
+**Returns**
+
+A dictionary representing the `TagAndDescriptionWordMatchStrategy` instance.
+</details>
+
+<details>
+<summary>validate_dict(self, data: dict) -> TagAndDescriptionWordMatchStrategy</summary>
+
+Convert a dictionary to a `TagAndDescriptionWordMatchStrategy` instance.
+
+
+**Args**
+
+- **`data`**: The dictionary to convert.
+
+
+
+**Returns**
+
+A `TagAndDescriptionWordMatchStrategy` instance representing the dictionary.
+</details>
+
+---
+
+
+
+================================================================================
+FILE: api/core/utcp/implementations/utcp_client_implementation.md
+================================================================================
+
+---
+title: utcp_client_implementation
+sidebar_label: utcp_client_implementation
+---
+
+# utcp_client_implementation
+
+**File:** `core/src/utcp/implementations/utcp_client_implementation.py`
+
+### class UtcpClientImplementation ([UtcpClient](./../utcp_client.md#utcpclient)) {#utcpclientimplementation}
+
+*No class documentation available*
+
+#### Methods:
+
+<details>
+<summary>async create(cls, root_dir: Optional[str], config: Optional[Union[str, Dict[str, Any], [UtcpClientConfig](./../data/utcp_client_config.md#utcpclientconfig)]]) -> '[UtcpClient](./../utcp_client.md#utcpclient)'</summary>
+
+Create a new `[UtcpClient](./../utcp_client.md#utcpclient)` instance.
+
+
+**Args**
+
+- **`root_dir`**: The root directory for the client.
+- **`config`**: The configuration for the client.
+
+
+
+**Returns**
+
+A new `[UtcpClient](./../utcp_client.md#utcpclient)` instance.
+</details>
+
+<details>
+<summary>async register_manual(self, manual_call_template: [CallTemplate](./../data/call_template.md#calltemplate)) -> [RegisterManualResult](./../data/register_manual_response.md#registermanualresult)</summary>
+
+Register a manual in the client.
+
+
+**Args**
+
+- **`manual_call_template`**: The `[CallTemplate](./../data/call_template.md#calltemplate)` instance representing the manual to register.
+
+
+
+**Returns**
+
+A `[RegisterManualResult](./../data/register_manual_response.md#registermanualresult)` instance representing the result of the registration.
+</details>
+
+<details>
+<summary>async register_manuals(self, manual_call_templates: List[[CallTemplate](./../data/call_template.md#calltemplate)]) -> List[[RegisterManualResult](./../data/register_manual_response.md#registermanualresult)]</summary>
+
+Register multiple manuals in the client.
+
+
+**Args**
+
+- **`manual_call_templates`**: A list of `[CallTemplate](./../data/call_template.md#calltemplate)` instances representing the manuals to register.
+
+
+
+**Returns**
+
+A list of `[RegisterManualResult](./../data/register_manual_response.md#registermanualresult)` instances representing the results of the registration.
+</details>
+
+<details>
+<summary>async deregister_manual(self, manual_name: str) -> bool</summary>
+
+Deregister a manual from the client.
+
+
+**Args**
+
+- **`manual_name`**: The name of the manual to deregister.
+
+
+
+**Returns**
+
+A boolean indicating whether the manual was successfully deregistered.
+</details>
+
+<details>
+<summary>async call_tool(self, tool_name: str, tool_args: Dict[str, Any]) -> Any</summary>
+
+Call a tool in the client.
+
+
+**Args**
+
+- **`tool_name`**: The name of the tool to call.
+- **`tool_args`**: A dictionary of arguments to pass to the tool.
+
+
+
+**Returns**
+
+The result of the tool call.
+</details>
+
+<details>
+<summary>async call_tool_streaming(self, tool_name: str, tool_args: Dict[str, Any]) -> AsyncGenerator[Any, None]</summary>
+
+Call a tool in the client streamingly.
+
+
+**Args**
+
+- **`tool_name`**: The name of the tool to call.
+- **`tool_args`**: A dictionary of arguments to pass to the tool.
+
+
+
+**Returns**
+
+An async generator yielding the result of the tool call.
+</details>
+
+<details>
+<summary>async search_tools(self, query: str, limit: int, any_of_tags_required: Optional[List[str]]) -> List[[Tool](./../data/tool.md#tool)]</summary>
+
+Search for tools based on the given query.
+
+
+**Args**
+
+- **`query`**: The query to search for.
+- **`limit`**: The maximum number of results to return.
+- **`any_of_tags_required`**: A list of tags that must be present in the tool.
+
+
+
+**Returns**
+
+A list of tools that match the query.
+</details>
+
+<details>
+<summary>async get_required_variables_for_manual_and_tools(self, manual_call_template: [CallTemplate](./../data/call_template.md#calltemplate)) -> List[str]</summary>
+
+Get the required variables for a manual and its tools.
+
+
+**Args**
+
+- **`manual_call_template`**: The `[CallTemplate](./../data/call_template.md#calltemplate)` instance representing the manual.
+
+
+
+**Returns**
+
+A list of required variables for the manual and its tools.
+</details>
+
+<details>
+<summary>async get_required_variables_for_registered_tool(self, tool_name: str) -> List[str]</summary>
+
+Get the required variables for a registered tool.
+
+
+**Args**
+
+- **`tool_name`**: The name of the tool.
+
+
+
+**Returns**
+
+A list of required variables for the tool.
+</details>
+
+---
+
+
+
+================================================================================
+FILE: api/core/utcp/interfaces/communication_protocol.md
+================================================================================
+
+---
+title: communication_protocol
+sidebar_label: communication_protocol
+---
+
+# communication_protocol
+
+**File:** `core/src/utcp/interfaces/communication_protocol.py`
+
+### class CommunicationProtocol {#communicationprotocol}
+
+<details>
+<summary>Documentation</summary>
+
+Abstract interface for UTCP client transport implementations.
+
+Defines the contract that all transport implementations must follow to
+integrate with the UTCP client. Each transport handles communication
+with a specific type of provider (HTTP, CLI, WebSocket, etc.).
+
+
+**Transport Implementations Are Responsible For**
+
+- Discovering available tools from providers
+- Managing provider lifecycle (registration/deregistration)
+- Executing tool calls through the appropriate protocol
+</details>
+
+#### Fields:
+
+- communication_protocols: dict[str, 'CommunicationProtocol']
+
+#### Methods:
+
+<details>
+<summary>async register_manual(self, caller: '[UtcpClient](./../utcp_client.md#utcpclient)', manual_call_template: [CallTemplate](./../data/call_template.md#calltemplate)) -> [RegisterManualResult](./../data/register_manual_response.md#registermanualresult)</summary>
+
+Register a manual and its tools.
+
+Connects to the provider and retrieves the list of tools it offers.
+This may involve making discovery requests, parsing configuration files,
+or initializing connections depending on the provider type.
+
+
+**Args**
+
+- **`caller`**: The UTCP client that is calling this method.
+- **`manual_call_template`**: The call template of the manual to register.
+
+
+
+**Returns**
+
+[RegisterManualResult](./../data/register_manual_response.md#registermanualresult) object containing the call template and manual.
+
+
+
+**Raises**
+
+- **`ConnectionError`**: If unable to connect to the provider.
+- **`ValueError`**: If the provider configuration is invalid.
+</details>
+
+<details>
+<summary>async deregister_manual(self, caller: '[UtcpClient](./../utcp_client.md#utcpclient)', manual_call_template: [CallTemplate](./../data/call_template.md#calltemplate)) -> None</summary>
+
+Deregister a manual and its tools.
+
+Cleanly disconnects from the provider and releases any associated
+resources such as connections, processes, or file handles.
+
+
+**Args**
+
+- **`caller`**: The UTCP client that is calling this method.
+- **`manual_call_template`**: The call template of the manual to deregister.
+
+
+
+**Note**
+
+Should handle cases where the provider is already disconnected
+or was never properly registered.
+</details>
+
+<details>
+<summary>async call_tool(self, caller: '[UtcpClient](./../utcp_client.md#utcpclient)', tool_name: str, tool_args: Dict[str, Any], tool_call_template: [CallTemplate](./../data/call_template.md#calltemplate)) -> Any</summary>
+
+Execute a tool call through this transport.
+
+Sends a tool invocation request to the provider using the appropriate
+protocol and returns the result. Handles serialization of arguments
+and deserialization of responses according to the transport type.
+
+
+**Args**
+
+- **`caller`**: The UTCP client that is calling this method.
+- **`tool_name`**: Name of the tool to call (may include provider prefix).
+- **`tool_args`**: Dictionary of arguments to pass to the tool.
+- **`tool_call_template`**: Call template of the tool to call.
+
+
+
+**Returns**
+
+The tool's response, with type depending on the tool's output schema.
+
+
+
+**Raises**
+
+- **`ToolNotFoundError`**: If the specified tool doesn't exist.
+- **`ValidationError`**: If the arguments don't match the tool's input schema.
+- **`ConnectionError`**: If unable to communicate with the provider.
+- **`TimeoutError`**: If the tool call exceeds the configured timeout.
+</details>
+
+<details>
+<summary>async call_tool_streaming(self, caller: '[UtcpClient](./../utcp_client.md#utcpclient)', tool_name: str, tool_args: Dict[str, Any], tool_call_template: [CallTemplate](./../data/call_template.md#calltemplate)) -> AsyncGenerator[Any, None]</summary>
+
+Execute a tool call through this transport streamingly.
+
+Sends a tool invocation request to the provider using the appropriate
+protocol and returns the result. Handles serialization of arguments
+and deserialization of responses according to the transport type.
+
+
+**Args**
+
+- **`caller`**: The UTCP client that is calling this method.
+- **`tool_name`**: Name of the tool to call (may include provider prefix).
+- **`tool_args`**: Dictionary of arguments to pass to the tool.
+- **`tool_call_template`**: Call template of the tool to call.
+
+
+
+**Returns**
+
+An async generator that yields the tool's response, with type depending on the tool's output schema.
+
+
+
+**Raises**
+
+- **`ToolNotFoundError`**: If the specified tool doesn't exist.
+- **`ValidationError`**: If the arguments don't match the tool's input schema.
+- **`ConnectionError`**: If unable to communicate with the provider.
+- **`TimeoutError`**: If the tool call exceeds the configured timeout.
+</details>
+
+---
+
+
+
+================================================================================
+FILE: api/core/utcp/interfaces/concurrent_tool_repository.md
+================================================================================
+
+---
+title: concurrent_tool_repository
+sidebar_label: concurrent_tool_repository
+---
+
+# concurrent_tool_repository
+
+**File:** `core/src/utcp/interfaces/concurrent_tool_repository.py`
+
+### class ConcurrentToolRepository {#concurrenttoolrepository}
+
+<details>
+<summary>Documentation</summary>
+
+Abstract interface for tool and provider storage implementations.
+
+Defines the contract for repositories that manage the lifecycle and storage
+
+**Of Utcp Tools And Call Templates. Repositories Are Responsible For**
+
+- Persisting provider configurations and their associated tools
+- Providing efficient lookup and retrieval operations
+- Managing relationships between call templates and tools
+- Ensuring data consistency during operations
+- Thread safety
+
+The repository interface supports both individual and bulk operations,
+allowing for flexible implementation strategies ranging from simple
+in-memory storage to sophisticated database backends.
+
+
+
+**Note**
+
+All methods are async to support both synchronous and asynchronous
+storage implementations.
+</details>
+
+#### Fields:
+
+- tool_repository_type: str
+
+#### Methods:
+
+<details>
+<summary>async save_manual(self, manual_call_template: [CallTemplate](./../data/call_template.md#calltemplate), manual: [UtcpManual](./../data/utcp_manual.md#utcpmanual)) -> None</summary>
+
+Save a manual and its tools in the repository.
+
+
+**Args**
+
+- **`manual_call_template`**: The call template associated with the manual to save.
+- **`manual`**: The manual to save.
+</details>
+
+<details>
+<summary>async remove_manual(self, manual_name: str) -> bool</summary>
+
+Remove a manual and its tools from the repository.
+
+
+**Args**
+
+- **`manual_name`**: The name of the manual to remove.
+
+
+
+**Returns**
+
+True if the manual was removed, False otherwise.
+</details>
+
+<details>
+<summary>async remove_tool(self, tool_name: str) -> bool</summary>
+
+Remove a tool from the repository.
+
+
+**Args**
+
+- **`tool_name`**: The name of the tool to remove.
+
+
+
+**Returns**
+
+True if the tool was removed, False otherwise.
+</details>
+
+<details>
+<summary>async get_tool(self, tool_name: str) -> Optional[[Tool](./../data/tool.md#tool)]</summary>
+
+Get a tool from the repository.
+
+
+**Args**
+
+- **`tool_name`**: The name of the tool to retrieve.
+
+
+
+**Returns**
+
+The tool if found, otherwise None.
+</details>
+
+<details>
+<summary>async get_tools(self) -> List[[Tool](./../data/tool.md#tool)]</summary>
+
+Get all tools from the repository.
+
+
+**Returns**
+
+A list of tools.
+</details>
+
+<details>
+<summary>async get_tools_by_manual(self, manual_name: str) -> Optional[List[[Tool](./../data/tool.md#tool)]]</summary>
+
+Get tools associated with a specific manual.
+
+
+**Args**
+
+- **`manual_name`**: The name of the manual.
+
+
+
+**Returns**
+
+A list of tools associated with the manual, or None if the manual is not found.
+</details>
+
+<details>
+<summary>async get_manual(self, manual_name: str) -> Optional[[UtcpManual](./../data/utcp_manual.md#utcpmanual)]</summary>
+
+Get a manual from the repository.
+
+
+**Args**
+
+- **`manual_name`**: The name of the manual to retrieve.
+
+
+
+**Returns**
+
+The manual if found, otherwise None.
+</details>
+
+<details>
+<summary>async get_manuals(self) -> List[[UtcpManual](./../data/utcp_manual.md#utcpmanual)]</summary>
+
+Get all manuals from the repository.
+
+
+**Returns**
+
+A list of manuals.
+</details>
+
+<details>
+<summary>async get_manual_call_template(self, manual_call_template_name: str) -> Optional[[CallTemplate](./../data/call_template.md#calltemplate)]</summary>
+
+Get a manual call template from the repository.
+
+
+**Args**
+
+- **`manual_call_template_name`**: The name of the manual call template to retrieve.
+
+
+
+**Returns**
+
+The manual call template if found, otherwise None.
+</details>
+
+<details>
+<summary>async get_manual_call_templates(self) -> List[[CallTemplate](./../data/call_template.md#calltemplate)]</summary>
+
+Get all manual call templates from the repository.
+
+
+**Returns**
+
+A list of manual call templates.
+</details>
+
+---
+
+
+
+================================================================================
+FILE: api/core/utcp/interfaces/serializer.md
+================================================================================
+
+---
+title: serializer
+sidebar_label: serializer
+---
+
+# serializer
+
+**File:** `core/src/utcp/interfaces/serializer.py`
+
+### class Serializer (Generic[T]) {#serializer}
+
+<details>
+<summary>Documentation</summary>
+
+Abstract interface for serializers.
+
+Defines the contract for serializers that convert objects to and from
+
+**Dictionaries For Storage Or Transmission. Serializers Are Responsible For**
+
+- Converting objects to dictionaries for storage or transmission
+- Converting dictionaries back to objects
+- Ensuring data consistency during serialization and deserialization
+</details>
+
+#### Methods:
+
+<details>
+<summary>validate_dict(self, obj: dict) -> T</summary>
+
+Validate a dictionary and convert it to an object.
+
+
+**Args**
+
+- **`obj`**: The dictionary to validate and convert.
+
+
+
+**Returns**
+
+The object converted from the dictionary.
+</details>
+
+<details>
+<summary>to_dict(self, obj: T) -> dict</summary>
+
+Convert an object to a dictionary.
+
+
+**Args**
+
+- **`obj`**: The object to convert.
+
+
+
+**Returns**
+
+The dictionary converted from the object.
+</details>
+
+<details>
+<summary>copy(self, obj: T) -> T</summary>
+
+Create a copy of an object.
+
+
+**Args**
+
+- **`obj`**: The object to copy.
+
+
+
+**Returns**
+
+A copy of the object.
+</details>
+
+---
+
+
+
+================================================================================
+FILE: api/core/utcp/interfaces/tool_post_processor.md
+================================================================================
+
+---
+title: tool_post_processor
+sidebar_label: tool_post_processor
+---
+
+# tool_post_processor
+
+**File:** `core/src/utcp/interfaces/tool_post_processor.py`
+
+### class ToolPostProcessor {#toolpostprocessor}
+
+<details>
+<summary>Documentation</summary>
+
+Abstract interface for tool post processors.
+
+Defines the contract for tool post processors that process the result of a tool call.
+
+**[Tool](./../data/tool.md#tool) Post Processors Are Responsible For**
+
+- Processing the result of a tool call
+- Returning the processed result
+</details>
+
+#### Fields:
+
+- tool_post_processor_type: str
+
+#### Methods:
+
+<details>
+<summary>post_process(self, caller: '[UtcpClient](./../utcp_client.md#utcpclient)', tool: [Tool](./../data/tool.md#tool), manual_call_template: '[CallTemplate](./../data/call_template.md#calltemplate)', result: Any) -> Any</summary>
+
+Process the result of a tool call.
+
+
+**Args**
+
+- **`caller`**: The UTCP client that is calling this method.
+- **`tool`**: The tool that was called.
+- **`manual_call_template`**: The call template of the manual that was called.
+- **`result`**: The result of the tool call.
+
+
+
+**Returns**
+
+The processed result.
+</details>
+
+---
+
+### class ToolPostProcessorConfigSerializer ([Serializer](./serializer.md#serializer)[ToolPostProcessor]) {#toolpostprocessorconfigserializer}
+
+<details>
+<summary>Documentation</summary>
+
+[Serializer](./serializer.md#serializer) for tool post processors.
+
+Defines the contract for serializers that convert tool post processors to and from
+
+**Dictionaries For Storage Or Transmission. Serializers Are Responsible For**
+
+- Converting tool post processors to dictionaries for storage or transmission
+- Converting dictionaries back to tool post processors
+- Ensuring data consistency during serialization and deserialization
+</details>
+
+#### Fields:
+
+- tool_post_processor_implementations: Dict[str, [Serializer](./serializer.md#serializer)[ToolPostProcessor]]
+
+#### Methods:
+
+<details>
+<summary>to_dict(self, obj: ToolPostProcessor) -> dict</summary>
+
+Convert a tool post processor to a dictionary.
+
+
+**Args**
+
+- **`obj`**: The tool post processor to convert.
+
+
+
+**Returns**
+
+The dictionary converted from the tool post processor.
+</details>
+
+<details>
+<summary>validate_dict(self, data: dict) -> ToolPostProcessor</summary>
+
+Validate a dictionary and convert it to a tool post processor.
+
+
+**Args**
+
+- **`data`**: The dictionary to validate and convert.
+
+
+
+**Returns**
+
+The tool post processor converted from the dictionary.
+</details>
+
+---
+
+
+
+================================================================================
+FILE: api/core/utcp/interfaces/tool_search_strategy.md
+================================================================================
+
+---
+title: tool_search_strategy
+sidebar_label: tool_search_strategy
+---
+
+# tool_search_strategy
+
+**File:** `core/src/utcp/interfaces/tool_search_strategy.py`
+
+### class ToolSearchStrategy {#toolsearchstrategy}
+
+<details>
+<summary>Documentation</summary>
+
+Abstract interface for tool search implementations.
+
+Defines the contract for tool search strategies that can be plugged into
+the UTCP client. Different implementations can provide various search
+algorithms such as tag-based matching, semantic similarity, or keyword
+search.
+
+
+**Search Strategies Are Responsible For**
+
+- Interpreting search queries
+- Ranking tools by relevance
+- Limiting results appropriately
+- Providing consistent search behavior
+</details>
+
+#### Fields:
+
+- tool_search_strategy_type: str
+
+#### Methods:
+
+<details>
+<summary>async search_tools(self, tool_repository: [ConcurrentToolRepository](./concurrent_tool_repository.md#concurrenttoolrepository), query: str, limit: int, any_of_tags_required: Optional[List[str]]) -> List[[Tool](./../data/tool.md#tool)]</summary>
+
+Search for tools relevant to the query.
+
+Executes a search against the available tools and returns the most
+relevant matches ranked by the strategy's scoring algorithm.
+
+
+**Args**
+
+- **`tool_repository`**: The tool repository to search within.
+- **`query`**: The search query string. Format depends on the strategy
+  (e.g., keywords, tags, natural language).
+- **`limit`**: Maximum number of tools to return. Use 0 for no limit.
+  Strategies should respect this limit for performance.
+- **`any_of_tags_required`**: Optional list of tags where one of them must be present in the tool's tags
+  for it to be considered a match.
+
+
+
+**Returns**
+
+List of [Tool](./../data/tool.md#tool) objects ranked by relevance, limited to the
+specified count. Empty list if no matches found.
+
+
+
+**Raises**
+
+- **`ValueError`**: If the query format is invalid for this strategy.
+- **`RuntimeError`**: If the search operation fails unexpectedly.
+</details>
+
+---
+
+### class ToolSearchStrategyConfigSerializer ([Serializer](./serializer.md#serializer)[ToolSearchStrategy]) {#toolsearchstrategyconfigserializer}
+
+<details>
+<summary>Documentation</summary>
+
+[Serializer](./serializer.md#serializer) for tool search strategies.
+
+Defines the contract for serializers that convert tool search strategies to and from
+
+**Dictionaries For Storage Or Transmission. Serializers Are Responsible For**
+
+- Converting tool search strategies to dictionaries for storage or transmission
+- Converting dictionaries back to tool search strategies
+- Ensuring data consistency during serialization and deserialization
+</details>
+
+#### Fields:
+
+- tool_search_strategy_implementations: Dict[str, [Serializer](./serializer.md#serializer)['ToolSearchStrategy']]
+- `default_strategy`
+
+#### Methods:
+
+<details>
+<summary>to_dict(self, obj: ToolSearchStrategy) -> dict</summary>
+
+Convert a tool search strategy to a dictionary.
+
+
+**Args**
+
+- **`obj`**: The tool search strategy to convert.
+
+
+
+**Returns**
+
+The dictionary converted from the tool search strategy.
+</details>
+
+<details>
+<summary>validate_dict(self, data: dict) -> ToolSearchStrategy</summary>
+
+Validate a dictionary and convert it to a tool search strategy.
+
+
+**Args**
+
+- **`data`**: The dictionary to validate and convert.
+
+
+
+**Returns**
+
+The tool search strategy converted from the dictionary.
+</details>
+
+---
+
+
+
+================================================================================
+FILE: api/core/utcp/interfaces/variable_substitutor.md
+================================================================================
+
+---
+title: variable_substitutor
+sidebar_label: variable_substitutor
+---
+
+# variable_substitutor
+
+**File:** `core/src/utcp/interfaces/variable_substitutor.py`
+
+### class VariableSubstitutor {#variablesubstitutor}
+
+*No class documentation available*
+
+#### Methods:
+
+<details>
+<summary>substitute(self, obj: dict | list | str, config: [UtcpClientConfig](./../data/utcp_client_config.md#utcpclientconfig), variable_namespace: Optional[str]) -> Any</summary>
+
+Substitute variables in the given object.
+
+
+**Args**
+
+- **`obj`**: Object containing potential variable references to substitute.
+- **`config`**: UTCP client configuration containing variable definitions
+  and loaders.
+- **`variable_namespace`**: Optional variable namespace.
+
+
+
+**Returns**
+
+Object with all variable references replaced by their values.
+
+
+
+**Raises**
+
+- **`[UtcpVariableNotFound](./../exceptions/utcp_variable_not_found_exception.md#utcpvariablenotfound)`**: If a referenced variable cannot be resolved.
+</details>
+
+<details>
+<summary>find_required_variables(self, obj: dict | list | str, variable_namespace: Optional[str]) -> List[str]</summary>
+
+Find all variable references in the given object.
+
+
+**Args**
+
+- **`obj`**: Object to scan for variable references.
+- **`variable_namespace`**: Optional variable namespace.
+
+
+
+**Returns**
+
+List of fully-qualified variable names found in the object.
+</details>
+
+---
+
+
+
+================================================================================
+FILE: api/core/utcp/plugins/discovery.md
+================================================================================
+
+---
+title: discovery
+sidebar_label: discovery
+---
+
+# discovery
+
+**File:** `core/src/utcp/plugins/discovery.py`
+
+### Function register_auth(auth_type: str, serializer: [Serializer](./../interfaces/serializer.md#serializer)[[Auth](./../data/auth.md#auth)], override: bool) -> bool {#register_auth}
+
+<details>
+<summary>Documentation</summary>
+
+Register an authentication implementation.
+
+
+**Args**
+
+- **`auth_type`**: The authentication type identifier.
+- **`serializer`**: The serializer for the authentication implementation.
+- **`override`**: Whether to override an existing implementation.
+
+
+
+**Returns**
+
+True if the implementation was registered, False otherwise.
+</details>
+
+---
+
+### Function register_variable_loader(loader_type: str, serializer: [Serializer](./../interfaces/serializer.md#serializer)[[VariableLoader](./../data/variable_loader.md#variableloader)], override: bool) -> bool {#register_variable_loader}
+
+<details>
+<summary>Documentation</summary>
+
+Register a variable loader implementation.
+
+
+**Args**
+
+- **`loader_type`**: The variable loader type identifier.
+- **`serializer`**: The serializer for the variable loader implementation.
+- **`override`**: Whether to override an existing implementation.
+
+
+
+**Returns**
+
+True if the implementation was registered, False otherwise.
+</details>
+
+---
+
+### Function register_call_template(call_template_type: str, serializer: [Serializer](./../interfaces/serializer.md#serializer)[[CallTemplate](./../data/call_template.md#calltemplate)], override: bool) -> bool {#register_call_template}
+
+<details>
+<summary>Documentation</summary>
+
+Register a call template implementation.
+
+
+**Args**
+
+- **`call_template_type`**: The call template type identifier.
+- **`serializer`**: The serializer for the call template implementation.
+- **`override`**: Whether to override an existing implementation.
+
+
+
+**Returns**
+
+True if the implementation was registered, False otherwise.
+</details>
+
+---
+
+### Function register_communication_protocol(communication_protocol_type: str, communication_protocol: [CommunicationProtocol](./../interfaces/communication_protocol.md#communicationprotocol), override: bool) -> bool {#register_communication_protocol}
+
+<details>
+<summary>Documentation</summary>
+
+Register a communication protocol implementation.
+
+
+**Args**
+
+- **`communication_protocol_type`**: The communication protocol type identifier.
+- **`communication_protocol`**: The communication protocol implementation.
+- **`override`**: Whether to override an existing implementation.
+
+
+
+**Returns**
+
+True if the implementation was registered, False otherwise.
+</details>
+
+---
+
+### Function register_tool_repository(tool_repository_type: str, tool_repository: [Serializer](./../interfaces/serializer.md#serializer)[[ConcurrentToolRepository](./../interfaces/concurrent_tool_repository.md#concurrenttoolrepository)], override: bool) -> bool {#register_tool_repository}
+
+<details>
+<summary>Documentation</summary>
+
+Register a tool repository implementation.
+
+
+**Args**
+
+- **`tool_repository_type`**: The tool repository type identifier.
+- **`tool_repository`**: The tool repository implementation.
+- **`override`**: Whether to override an existing implementation.
+
+
+
+**Returns**
+
+True if the implementation was registered, False otherwise.
+</details>
+
+---
+
+### Function register_tool_search_strategy(strategy_type: str, strategy: [Serializer](./../interfaces/serializer.md#serializer)[[ToolSearchStrategy](./../interfaces/tool_search_strategy.md#toolsearchstrategy)], override: bool) -> bool {#register_tool_search_strategy}
+
+<details>
+<summary>Documentation</summary>
+
+Register a tool search strategy implementation.
+
+
+**Args**
+
+- **`strategy_type`**: The tool search strategy type identifier.
+- **`strategy`**: The tool search strategy implementation.
+- **`override`**: Whether to override an existing implementation.
+
+
+
+**Returns**
+
+True if the implementation was registered, False otherwise.
+</details>
+
+---
+
+### Function register_tool_post_processor(tool_post_processor_type: str, tool_post_processor: [Serializer](./../interfaces/serializer.md#serializer)[[ToolPostProcessor](./../interfaces/tool_post_processor.md#toolpostprocessor)], override: bool) -> bool {#register_tool_post_processor}
+
+<details>
+<summary>Documentation</summary>
+
+Register a tool post processor implementation.
+
+
+**Args**
+
+- **`tool_post_processor_type`**: The tool post processor type identifier.
+- **`tool_post_processor`**: The tool post processor implementation.
+- **`override`**: Whether to override an existing implementation.
+
+
+
+**Returns**
+
+True if the implementation was registered, False otherwise.
+</details>
+
+---
+
+
+
+================================================================================
+FILE: api/core/utcp/plugins/plugin_loader.md
+================================================================================
+
+---
+title: plugin_loader
+sidebar_label: plugin_loader
+---
+
+# plugin_loader
+
+**File:** `core/src/utcp/plugins/plugin_loader.py`
+
+### Function _load_plugins() {#_load_plugins}
+
+*No function documentation available*
+
+---
+
+### Function ensure_plugins_initialized() {#ensure_plugins_initialized}
+
+*No function documentation available*
+
+---
+
+
+
+================================================================================
+FILE: api/core/utcp/utcp_client.md
+================================================================================
+
+---
+title: utcp_client
+sidebar_label: utcp_client
+---
+
+# utcp_client
+
+**File:** `core/src/utcp/utcp_client.py`
+
+### class UtcpClient {#utcpclient}
+
+*No class documentation available*
+
+#### Methods:
+
+<details>
+<summary>async create(cls, root_dir: Optional[str], config: Optional[Union[str, Dict[str, Any], '[UtcpClientConfig](./data/utcp_client_config.md#utcpclientconfig)']]) -> 'UtcpClient'</summary>
+
+Create a new instance of UtcpClient.
+
+
+**Args**
+
+- **`root_dir`**: The root directory for the client to resolve relative paths from. Defaults to the current working directory.
+- **`config`**: The configuration for the client. Can be a path to a configuration file, a dictionary, or [UtcpClientConfig](./data/utcp_client_config.md#utcpclientconfig) object.
+- **`tool_repository`**: The tool repository to use. Defaults to [InMemToolRepository](./implementations/in_mem_tool_repository.md#inmemtoolrepository).
+- **`search_strategy`**: The tool search strategy to use. Defaults to TagSearchStrategy.
+
+
+
+**Returns**
+
+A new instance of UtcpClient.
+</details>
+
+<details>
+<summary>async register_manual(self, manual_call_template: [CallTemplate](./data/call_template.md#calltemplate)) -> [RegisterManualResult](./data/register_manual_response.md#registermanualresult)</summary>
+
+Register a tool [CallTemplate](./data/call_template.md#calltemplate) and its tools.
+
+
+**Args**
+
+- **`manual_call_template`**: The [CallTemplate](./data/call_template.md#calltemplate) to register.
+
+
+
+**Returns**
+
+A [RegisterManualResult](./data/register_manual_response.md#registermanualresult) object containing the registered [CallTemplate](./data/call_template.md#calltemplate) and its tools.
+</details>
+
+<details>
+<summary>async register_manuals(self, manual_call_templates: List[[CallTemplate](./data/call_template.md#calltemplate)]) -> List[[RegisterManualResult](./data/register_manual_response.md#registermanualresult)]</summary>
+
+Register multiple tool CallTemplates and their tools.
+
+
+**Args**
+
+- **`manual_call_templates`**: List of CallTemplates to register.
+
+
+
+**Returns**
+
+A list of [RegisterManualResult](./data/register_manual_response.md#registermanualresult) objects containing the registered CallTemplates and their tools. Order is not preserved.
+</details>
+
+<details>
+<summary>async deregister_manual(self, manual_call_template_name: str) -> bool</summary>
+
+Deregister a tool [CallTemplate](./data/call_template.md#calltemplate).
+
+
+**Args**
+
+- **`manual_call_template_name`**: The name of the [CallTemplate](./data/call_template.md#calltemplate) to deregister.
+
+
+
+**Returns**
+
+True if the [CallTemplate](./data/call_template.md#calltemplate) was deregistered, False otherwise.
+</details>
+
+<details>
+<summary>async call_tool(self, tool_name: str, tool_args: Dict[str, Any]) -> Any</summary>
+
+Call a tool.
+
+
+**Args**
+
+- **`tool_name`**: The name of the tool to call.
+- **`tool_args`**: The arguments to pass to the tool.
+
+
+
+**Returns**
+
+The result of the tool call.
+</details>
+
+<details>
+<summary>async call_tool_streaming(self, tool_name: str, tool_args: Dict[str, Any]) -> AsyncGenerator[Any, None]</summary>
+
+Call a tool streamingly.
+
+
+**Args**
+
+- **`tool_name`**: The name of the tool to call.
+- **`tool_args`**: The arguments to pass to the tool.
+
+
+
+**Returns**
+
+An async generator that yields the result of the tool call.
+</details>
+
+<details>
+<summary>async search_tools(self, query: str, limit: int, any_of_tags_required: Optional[List[str]]) -> List[[Tool](./data/tool.md#tool)]</summary>
+
+Search for tools relevant to the query.
+
+
+**Args**
+
+- **`query`**: The search query.
+- **`limit`**: The maximum number of tools to return. 0 for no limit.
+- **`any_of_tags_required`**: Optional list of tags where one of them must be present in the tool's tags
+
+
+
+**Returns**
+
+A list of tools that match the search query.
+</details>
+
+<details>
+<summary>async get_required_variables_for_manual_and_tools(self, manual_call_template: [CallTemplate](./data/call_template.md#calltemplate)) -> List[str]</summary>
+
+Get the required variables for a manual [CallTemplate](./data/call_template.md#calltemplate) and its tools.
+
+
+**Args**
+
+- **`manual_call_template`**: The manual [CallTemplate](./data/call_template.md#calltemplate).
+
+
+
+**Returns**
+
+A list of required variables for the manual [CallTemplate](./data/call_template.md#calltemplate) and its tools.
+</details>
+
+<details>
+<summary>async get_required_variables_for_registered_tool(self, tool_name: str) -> List[str]</summary>
+
+Get the required variables for a registered tool.
+
+
+**Args**
+
+- **`tool_name`**: The name of a registered tool.
+
+
+
+**Returns**
+
+A list of required variables for the tool.
+</details>
+
+---
+
+
+
+================================================================================
+FILE: api/index.md
+================================================================================
+
+---
+title: UTCP API Reference
+sidebar_label: API Specification
+---
+
+# UTCP API Reference
+
+API specification of a UTCP-compliant client implementation. Any implementation of a UTCP Client needs to have all of the classes, functions and fields described in this specification.
+
+This specification is organized by module of the reference python implementation to provide a comprehensive understanding of UTCP's architecture.
+
+**Note:** The modules don't have to be implemented in the same way as in the reference implementation, but all of the functionality here needs to be provided.
+
+**Total documented items:** 195
+**Modules documented:** 41
+
+## Core Modules
+
+Core UTCP framework components that define the fundamental interfaces and implementations.
+
+### [utcp.data.auth](./core\utcp\data\auth.md)
+
+- **Contains:** 2 classes, 2 methods
+
+
+### [utcp.data.auth_implementations.api_key_auth](./core\utcp\data\auth_implementations\api_key_auth.md)
+
+- **Contains:** 2 classes, 2 methods
+
+
+### [utcp.data.auth_implementations.basic_auth](./core\utcp\data\auth_implementations\basic_auth.md)
+
+- **Contains:** 2 classes, 2 methods
+
+
+### [utcp.data.auth_implementations.oauth2_auth](./core\utcp\data\auth_implementations\oauth2_auth.md)
+
+- **Contains:** 2 classes, 2 methods
+
+
+### [utcp.data.call_template](./core\utcp\data\call_template.md)
+
+- **Contains:** 2 classes, 2 methods
+
+
+### [utcp.data.register_manual_response](./core\utcp\data\register_manual_response.md)
+
+- **Contains:** 1 classes
+
+
+### [utcp.data.tool](./core\utcp\data\tool.md)
+
+- **Contains:** 4 classes, 4 methods
+
+
+### [utcp.data.utcp_client_config](./core\utcp\data\utcp_client_config.md)
+
+- **Contains:** 2 classes, 2 methods
+
+
+### [utcp.data.utcp_manual](./core\utcp\data\utcp_manual.md)
+
+- **Contains:** 2 classes, 2 methods
+
+
+### [utcp.data.variable_loader](./core\utcp\data\variable_loader.md)
+
+- **Contains:** 2 classes, 3 methods
+
+
+### [utcp.data.variable_loader_implementations.dot_env_variable_loader](./core\utcp\data\variable_loader_implementations\dot_env_variable_loader.md)
+
+- **Contains:** 2 classes, 3 methods
+
+
+### [utcp.exceptions.utcp_serializer_validation_error](./core\utcp\exceptions\utcp_serializer_validation_error.md)
+
+- **Contains:** 1 classes
+
+
+### [utcp.exceptions.utcp_variable_not_found_exception](./core\utcp\exceptions\utcp_variable_not_found_exception.md)
+
+- **Contains:** 1 classes, 1 methods
+
+
+### [utcp.implementations.default_variable_substitutor](./core\utcp\implementations\default_variable_substitutor.md)
+
+- **Contains:** 1 classes, 2 methods
+
+
+### [utcp.implementations.in_mem_tool_repository](./core\utcp\implementations\in_mem_tool_repository.md)
+
+- **Contains:** 2 classes, 12 methods
+
+
+### [utcp.implementations.post_processors.filter_dict_post_processor](./core\utcp\implementations\post_processors\filter_dict_post_processor.md)
+
+- **Contains:** 2 classes
+
+
+### [utcp.implementations.post_processors.limit_strings_post_processor](./core\utcp\implementations\post_processors\limit_strings_post_processor.md)
+
+- **Contains:** 2 classes
+
+
+### [utcp.implementations.tag_search](./core\utcp\implementations\tag_search.md)
+
+- **Contains:** 2 classes, 3 methods
+
+
+### [utcp.implementations.utcp_client_implementation](./core\utcp\implementations\utcp_client_implementation.md)
+
+- **Contains:** 1 classes, 9 methods
+
+
+### [utcp.interfaces.communication_protocol](./core\utcp\interfaces\communication_protocol.md)
+
+- **Contains:** 1 classes, 4 methods
+
+
+### [utcp.interfaces.concurrent_tool_repository](./core\utcp\interfaces\concurrent_tool_repository.md)
+
+- **Contains:** 1 classes, 10 methods
+
+
+### [utcp.interfaces.serializer](./core\utcp\interfaces\serializer.md)
+
+- **Contains:** 1 classes, 3 methods
+
+
+### [utcp.interfaces.tool_post_processor](./core\utcp\interfaces\tool_post_processor.md)
+
+- **Contains:** 2 classes, 3 methods
+
+
+### [utcp.interfaces.tool_search_strategy](./core\utcp\interfaces\tool_search_strategy.md)
+
+- **Contains:** 2 classes, 3 methods
+
+
+### [utcp.interfaces.variable_substitutor](./core\utcp\interfaces\variable_substitutor.md)
+
+- **Contains:** 1 classes, 2 methods
+
+
+### [utcp.plugins.discovery](./core\utcp\plugins\discovery.md)
+
+- **Contains:** 7 functions
+
+
+### [utcp.plugins.plugin_loader](./core\utcp\plugins\plugin_loader.md)
+
+- **Contains:** 2 functions
+
+
+### [utcp.utcp_client](./core\utcp\utcp_client.md)
+
+- **Contains:** 1 classes, 9 methods
+
+
+## Plugin Modules
+
+Plugin implementations that extend UTCP with specific transport protocols and capabilities.
+
+### [communication_protocols.cli.src.utcp_cli.cli_call_template](./plugins\communication_protocols\cli\src\utcp_cli\cli_call_template.md)
+
+- **Contains:** 3 classes, 2 methods
+
+
+### [communication_protocols.cli.src.utcp_cli.cli_communication_protocol](./plugins\communication_protocols\cli\src\utcp_cli\cli_communication_protocol.md)
+
+- **Contains:** 1 classes, 4 methods
+
+
+### [communication_protocols.http.src.utcp_http.http_call_template](./plugins\communication_protocols\http\src\utcp_http\http_call_template.md)
+
+- **Contains:** 2 classes, 2 methods
+
+
+### [communication_protocols.http.src.utcp_http.http_communication_protocol](./plugins\communication_protocols\http\src\utcp_http\http_communication_protocol.md)
+
+- **Contains:** 1 classes, 4 methods
+
+
+### [communication_protocols.http.src.utcp_http.openapi_converter](./plugins\communication_protocols\http\src\utcp_http\openapi_converter.md)
+
+- **Contains:** 1 classes, 1 methods
+
+
+### [communication_protocols.http.src.utcp_http.sse_call_template](./plugins\communication_protocols\http\src\utcp_http\sse_call_template.md)
+
+- **Contains:** 2 classes, 2 methods
+
+
+### [communication_protocols.http.src.utcp_http.sse_communication_protocol](./plugins\communication_protocols\http\src\utcp_http\sse_communication_protocol.md)
+
+- **Contains:** 1 classes, 4 methods
+
+
+### [communication_protocols.http.src.utcp_http.streamable_http_call_template](./plugins\communication_protocols\http\src\utcp_http\streamable_http_call_template.md)
+
+- **Contains:** 2 classes, 2 methods
+
+
+### [communication_protocols.http.src.utcp_http.streamable_http_communication_protocol](./plugins\communication_protocols\http\src\utcp_http\streamable_http_communication_protocol.md)
+
+- **Contains:** 1 classes, 4 methods
+
+
+### [communication_protocols.mcp.src.utcp_mcp.mcp_call_template](./plugins\communication_protocols\mcp\src\utcp_mcp\mcp_call_template.md)
+
+- **Contains:** 3 classes, 2 methods
+
+
+### [communication_protocols.mcp.src.utcp_mcp.mcp_communication_protocol](./plugins\communication_protocols\mcp\src\utcp_mcp\mcp_communication_protocol.md)
+
+- **Contains:** 1 classes, 3 methods
+
+
+### [communication_protocols.text.src.utcp_text.text_call_template](./plugins\communication_protocols\text\src\utcp_text\text_call_template.md)
+
+- **Contains:** 2 classes, 2 methods
+
+
+### [communication_protocols.text.src.utcp_text.text_communication_protocol](./plugins\communication_protocols\text\src\utcp_text\text_communication_protocol.md)
+
+- **Contains:** 1 classes, 4 methods
+
+
+## About UTCP
+
+The Universal Tool Calling Protocol (UTCP) is a framework for calling tools across various transport protocols.
+This API reference covers all the essential interfaces, implementations, and extension points needed to:
+
+- **Implement** new transport protocols
+- **Extend** UTCP with custom functionality
+- **Integrate** UTCP into your applications
+- **Understand** the complete UTCP architecture
+
+
+================================================================================
+FILE: api/plugins/communication_protocols/cli/src/utcp_cli/cli_call_template.md
+================================================================================
+
+---
+title: cli_call_template
+sidebar_label: cli_call_template
+---
+
+# cli_call_template
+
+**File:** `plugins/communication_protocols/cli/src/utcp_cli/cli_call_template.py`
+
+### class CommandStep {#commandstep}
+
+<details>
+<summary>Documentation</summary>
+
+Configuration for a single command step in a CLI execution flow.
+
+
+**Attributes**
+
+- **`command`**: The command string to execute. Can contain UTCP_ARG_argname_UTCP_END
+  placeholders that will be replaced with values from tool_args. Can also
+  reference previous command outputs using $CMD_0_OUTPUT, $CMD_1_OUTPUT, etc.
+- **`append_to_final_output`**: Whether this command's output should be included
+  in the final result. If not specified, defaults to False for all
+  commands except the last one.
+
+
+
+**Basic Command Step**
+
+```json
+    {
+      "command": "git status",
+      "append_to_final_output": true
+    }
+```
+
+
+
+**Command With Argument Placeholders And Output Reference**
+
+```json
+    {
+      "command": "echo "Cloning to: UTCP_ARG_target_dir_UTCP_END, previous status: $CMD_0_OUTPUT"",
+      "append_to_final_output": true
+    }
+```
+</details>
+
+#### Fields:
+
+- command: str
+- append_to_final_output: Optional[bool]
+
+---
+
+### class CliCallTemplate ([CallTemplate](./../../../../../core/utcp/data/call_template.md#calltemplate)) {#clicalltemplate}
+
+<details>
+<summary>Documentation</summary>
+
+Call template configuration for Command Line Interface (CLI) tools.
+
+This class defines the configuration for executing command-line tools and
+programs as UTCP tool providers. Commands are executed in a single subprocess
+to maintain state (like directory changes) between commands.
+
+
+
+
+**You Can Reference The Output Of Previous Commands Using Variables**
+
+
+- **`Example`**: `echo "Previous result: $CMD_0_OUTPUT"`
+
+
+
+**Attributes**
+
+- **`call_template_type`**: The type of the call template. Must be "cli".
+- **`commands`**: A list of CommandStep objects defining the commands to execute
+  in order. Each command can contain UTCP_ARG_argname_UTCP_END placeholders
+  that will be replaced with values from tool_args during execution.
+- **`env_vars`**: A dictionary of environment variables to set for the command's
+  execution context. Values can be static strings or placeholders for
+  variables from the UTCP client's variable substitutor.
+- **`working_dir`**: The working directory from which to run the commands. If not
+  provided, it defaults to the current process's working directory.
+- **`auth`**: Authentication details. Not applicable to the CLI protocol, so it
+  is always None.
+
+
+
+**Cross-Platform Directory Operations**
+
+```json
+    {
+      "name": "cross_platform_dir_tool",
+      "call_template_type": "cli",
+      "commands": [
+        {
+          "command": "cd UTCP_ARG_target_dir_UTCP_END",
+          "append_to_final_output": false
+        },
+        {
+          "command": "ls -la",
+          "append_to_final_output": true
+        }
+      ]
+    }
+```
+
+
+
+**Referencing Previous Command Output**
+
+```json
+    {
+      "name": "reference_previous_output_tool",
+      "call_template_type": "cli",
+      "commands": [
+        {
+          "command": "git status --porcelain",
+          "append_to_final_output": false
+        },
+        {
+          "command": "echo "Found changes: $CMD_0_OUTPUT"",
+          "append_to_final_output": true
+        }
+      ]
+    }
+```
+
+
+
+**Command With Environment Variables And Placeholders**
+
+```json
+    {
+      "name": "python_multi_step_tool",
+      "call_template_type": "cli",
+      "commands": [
+        {
+          "command": "python setup.py install",
+          "append_to_final_output": false
+        },
+        {
+          "command": "python script.py --input UTCP_ARG_input_file_UTCP_END --result "$CMD_0_OUTPUT""
+        }
+      ],
+      "env_vars": {
+        "PYTHONPATH": "/custom/path",
+        "API_KEY": "${API_KEY_VAR}"
+      }
+    }
+```
+
+
+
+**Security Considerations**
+
+- Commands are executed in a subprocess. Ensure that the commands
+specified are from a trusted source.
+- Avoid passing unsanitized user input directly into the command string.
+Use tool argument validation where possible.
+- All placeholders are replaced with string values from tool_args.
+- Commands should use the appropriate syntax for the target platform
+(PowerShell on Windows, Bash on Unix).
+- Previous command outputs are available as variables but should be
+used carefully to avoid command injection.
+</details>
+
+#### Fields:
+
+- call_template_type: Literal['cli']
+- commands: List[CommandStep]
+- env_vars: Optional[Dict[str, str]]
+- working_dir: Optional[str]
+- auth: None
+
+---
+
+### class CliCallTemplateSerializer ([Serializer](./../../../../../core/utcp/interfaces/serializer.md#serializer)[CliCallTemplate]) {#clicalltemplateserializer}
+
+*No class documentation available*
+
+#### Methods:
+
+<details>
+<summary>to_dict(self, obj: CliCallTemplate) -> dict</summary>
+
+Converts a `CliCallTemplate` instance to its dictionary representation.
+
+
+**Args**
+
+- **`obj`**: The `CliCallTemplate` instance to serialize.
+
+
+
+**Returns**
+
+A dictionary representing the `CliCallTemplate`.
+</details>
+
+<details>
+<summary>validate_dict(self, obj: dict) -> CliCallTemplate</summary>
+
+Validates a dictionary and constructs a `CliCallTemplate` instance.
+
+
+**Args**
+
+- **`obj`**: The dictionary to validate and deserialize.
+
+
+
+**Returns**
+
+A `CliCallTemplate` instance.
+
+
+
+**Raises**
+
+- **`[UtcpSerializerValidationError](./../../../../../core/utcp/exceptions/utcp_serializer_validation_error.md#utcpserializervalidationerror)`**: If the dictionary is not a valid
+  representation of a `CliCallTemplate`.
+</details>
+
+---
+
+
+
+================================================================================
+FILE: api/plugins/communication_protocols/cli/src/utcp_cli/cli_communication_protocol.md
+================================================================================
+
+---
+title: cli_communication_protocol
+sidebar_label: cli_communication_protocol
+---
+
+# cli_communication_protocol
+
+**File:** `plugins/communication_protocols/cli/src/utcp_cli/cli_communication_protocol.py`
+
+### class CliCommunicationProtocol ([CommunicationProtocol](./../../../../../core/utcp/interfaces/communication_protocol.md#communicationprotocol)) {#clicommunicationprotocol}
+
+*No class documentation available*
+
+#### Methods:
+
+<details>
+<summary>async register_manual(self, caller, manual_call_template: [CallTemplate](./../../../../../core/utcp/data/call_template.md#calltemplate)) -> [RegisterManualResult](./../../../../../core/utcp/data/register_manual_response.md#registermanualresult)</summary>
+
+Registers a CLI-based manual and discovers its tools.
+
+This method executes the command specified in the `[CliCallTemplate](./cli_call_template.md#clicalltemplate)`'s
+`command_name` field. It then attempts to parse the command's output
+(stdout) as a UTCP manual in JSON format.
+
+
+**Args**
+
+- **`caller`**: The UTCP client instance that is calling this method.
+- **`manual_call_template`**: The `[CliCallTemplate](./cli_call_template.md#clicalltemplate)` containing the details for
+  tool discovery, such as the command to run.
+
+
+
+**Returns**
+
+A `[RegisterManualResult](./../../../../../core/utcp/data/register_manual_response.md#registermanualresult)` object indicating whether the registration
+was successful and containing the discovered tools.
+
+
+
+**Raises**
+
+- **`ValueError`**: If the `manual_call_template` is not an instance of
+  `[CliCallTemplate](./cli_call_template.md#clicalltemplate)` or if `command_name` is not set.
+</details>
+
+<details>
+<summary>async deregister_manual(self, caller, manual_call_template: [CallTemplate](./../../../../../core/utcp/data/call_template.md#calltemplate)) -> None</summary>
+
+Deregisters a CLI manual.
+
+For the CLI protocol, this is a no-op as there are no persistent
+connections to terminate.
+
+
+**Args**
+
+- **`caller`**: The UTCP client instance that is calling this method.
+- **`manual_call_template`**: The call template of the manual to deregister.
+</details>
+
+<details>
+<summary>async call_tool(self, caller, tool_name: str, tool_args: Dict[str, Any], tool_call_template: [CallTemplate](./../../../../../core/utcp/data/call_template.md#calltemplate)) -> Any</summary>
+
+Calls a CLI tool by executing its command.
+
+This method constructs and executes the command specified in the
+`[CliCallTemplate](./cli_call_template.md#clicalltemplate)`. It formats the provided `tool_args` as command-line
+arguments and runs the command in a subprocess.
+
+
+**Args**
+
+- **`caller`**: The UTCP client instance that is calling this method.
+- **`tool_name`**: The name of the tool to call.
+- **`tool_args`**: A dictionary of arguments for the tool call.
+- **`tool_call_template`**: The `[CliCallTemplate](./cli_call_template.md#clicalltemplate)` for the tool.
+
+
+
+**Returns**
+
+The result of the command execution. If the command exits with a code
+of 0, it returns the content of stdout. If the exit code is non-zero,
+it returns the content of stderr.
+
+
+
+**Raises**
+
+- **`ValueError`**: If `tool_call_template` is not an instance of
+  `[CliCallTemplate](./cli_call_template.md#clicalltemplate)` or if `command_name` is not set.
+</details>
+
+<details>
+<summary>async call_tool_streaming(self, caller, tool_name: str, tool_args: Dict[str, Any], tool_call_template: [CallTemplate](./../../../../../core/utcp/data/call_template.md#calltemplate)) -> AsyncGenerator[Any, None]</summary>
+
+Streaming calls are not supported for the CLI protocol.
+
+
+**Raises**
+
+- **`NotImplementedError`**: Always, as this functionality is not supported.
+</details>
+
+---
+
+
+
+================================================================================
+FILE: api/plugins/communication_protocols/http/src/utcp_http/http_call_template.md
+================================================================================
+
+---
+title: http_call_template
+sidebar_label: http_call_template
+---
+
+# http_call_template
+
+**File:** `plugins/communication_protocols/http/src/utcp_http/http_call_template.py`
+
+### class HttpCallTemplate ([CallTemplate](./../../../../../core/utcp/data/call_template.md#calltemplate)) {#httpcalltemplate}
+
+<details>
+<summary>Documentation</summary>
+
+Provider configuration for HTTP-based tools.
+
+Supports RESTful HTTP/HTTPS APIs with various HTTP methods, authentication,
+custom headers, and flexible request/response handling. Supports URL path
+parameters using \{parameter_name\} syntax. All tool arguments not mapped to
+URL body, headers or query pattern parameters are passed as query parameters using '?arg_name=\{arg_value\}'.
+
+
+**Basic Http Get Request**
+
+```json
+    {
+      "name": "my_rest_api",
+      "call_template_type": "http",
+      "url": "https://api.example.com/users/{user_id}",
+      "http_method": "GET"
+    }
+```
+
+
+
+**Post With Authentication**
+
+```json
+    {
+      "name": "secure_api",
+      "call_template_type": "http",
+      "url": "https://api.example.com/users",
+      "http_method": "POST",
+      "content_type": "application/json",
+      "auth": {
+        "auth_type": "api_key",
+        "api_key": "Bearer ${API_KEY}",
+        "var_name": "Authorization",
+        "location": "header"
+      },
+      "headers": {
+        "X-Custom-Header": "value"
+      },
+      "body_field": "body",
+      "header_fields": ["user_id"]
+    }
+```
+
+
+
+**Oauth2 Authentication**
+
+```json
+    {
+      "name": "oauth_api",
+      "call_template_type": "http",
+      "url": "https://api.example.com/data",
+      "http_method": "GET",
+      "auth": {
+        "auth_type": "oauth2",
+        "client_id": "${CLIENT_ID}",
+        "client_secret": "${CLIENT_SECRET}",
+        "token_url": "https://auth.example.com/token"
+      }
+    }
+```
+
+
+
+**Basic Authentication**
+
+```json
+    {
+      "name": "basic_auth_api",
+      "call_template_type": "http",
+      "url": "https://api.example.com/secure",
+      "http_method": "GET",
+      "auth": {
+        "auth_type": "basic",
+        "username": "${USERNAME}",
+        "password": "${PASSWORD}"
+      }
+    }
+```
+
+
+
+**Attributes**
+
+- **`call_template_type`**: Always "http" for HTTP providers.
+- **`http_method`**: The HTTP method to use for requests.
+- **`url`**: The base URL for the HTTP endpoint. Supports path parameters like
+  "https://api.example.com/users/{user_id}/posts/{post_id}".
+- **`content_type`**: The Content-Type header for requests.
+- **`auth`**: Optional authentication configuration.
+- **`headers`**: Optional static headers to include in all requests.
+- **`body_field`**: Name of the tool argument to map to the HTTP request body.
+- **`header_fields`**: List of tool argument names to map to HTTP request headers.
+</details>
+
+#### Fields:
+
+- call_template_type: Literal['http']
+- http_method: Literal['GET', 'POST', 'PUT', 'DELETE', 'PATCH']
+- url: str
+- content_type: str
+- auth: Optional[[Auth](./../../../../../core/utcp/data/auth.md#auth)]
+- headers: Optional[Dict[str, str]]
+- body_field: Optional[str]
+- header_fields: Optional[List[str]]
+
+---
+
+### class HttpCallTemplateSerializer ([Serializer](./../../../../../core/utcp/interfaces/serializer.md#serializer)[HttpCallTemplate]) {#httpcalltemplateserializer}
+
+*No class documentation available*
+
+#### Methods:
+
+<details>
+<summary>to_dict(self, obj: HttpCallTemplate) -> dict</summary>
+
+*No method documentation available*
+</details>
+
+<details>
+<summary>validate_dict(self, obj: dict) -> HttpCallTemplate</summary>
+
+*No method documentation available*
+</details>
+
+---
+
+
+
+================================================================================
+FILE: api/plugins/communication_protocols/http/src/utcp_http/http_communication_protocol.md
+================================================================================
+
+---
+title: http_communication_protocol
+sidebar_label: http_communication_protocol
+---
+
+# http_communication_protocol
+
+**File:** `plugins/communication_protocols/http/src/utcp_http/http_communication_protocol.py`
+
+### class HttpCommunicationProtocol ([CommunicationProtocol](./../../../../../core/utcp/interfaces/communication_protocol.md#communicationprotocol)) {#httpcommunicationprotocol}
+
+<details>
+<summary>Documentation</summary>
+
+HTTP communication protocol implementation for UTCP client.
+
+Handles communication with HTTP-based tool providers, supporting various
+authentication methods, URL path parameters, and automatic tool discovery.
+Enforces security by requiring HTTPS or localhost connections.
+
+
+**Features**
+
+- RESTful API communication with configurable HTTP methods
+- URL path parameter substitution from tool arguments
+- [Tool](./../../../../../core/utcp/data/tool.md#tool) discovery from UTCP manuals, OpenAPI specs, and YAML
+- Request body and header field mapping from tool arguments
+- OAuth2 token caching and automatic refresh
+- Security validation of connection URLs
+
+
+
+**Attributes**
+
+- **`_session`**: Optional aiohttp ClientSession for connection reuse.
+- **`_oauth_tokens`**: Cache of OAuth2 tokens by client_id.
+- **`_log`**: Logger function for debugging and error reporting.
+</details>
+
+#### Methods:
+
+<details>
+<summary>async register_manual(self, caller, manual_call_template: [CallTemplate](./../../../../../core/utcp/data/call_template.md#calltemplate)) -> [RegisterManualResult](./../../../../../core/utcp/data/register_manual_response.md#registermanualresult)</summary>
+
+Register a manual and its tools.
+
+
+**Args**
+
+- **`caller`**: The UTCP client that is calling this method.
+- **`manual_call_template`**: The call template of the manual to register.
+
+
+
+**Returns**
+
+[RegisterManualResult](./../../../../../core/utcp/data/register_manual_response.md#registermanualresult) object containing the call template and manual.
+</details>
+
+<details>
+<summary>async deregister_manual(self, caller, manual_call_template: [CallTemplate](./../../../../../core/utcp/data/call_template.md#calltemplate)) -> None</summary>
+
+*No method documentation available*
+</details>
+
+<details>
+<summary>async call_tool(self, caller, tool_name: str, tool_args: Dict[str, Any], tool_call_template: [CallTemplate](./../../../../../core/utcp/data/call_template.md#calltemplate)) -> Any</summary>
+
+Execute a tool call through this transport.
+
+
+**Args**
+
+- **`caller`**: The UTCP client that is calling this method.
+- **`tool_name`**: Name of the tool to call (may include provider prefix).
+- **`tool_args`**: Dictionary of arguments to pass to the tool.
+- **`tool_call_template`**: Call template of the tool to call.
+
+
+
+**Returns**
+
+The tool's response, with type depending on the tool's output schema.
+</details>
+
+<details>
+<summary>async call_tool_streaming(self, caller, tool_name: str, tool_args: Dict[str, Any], tool_call_template: [CallTemplate](./../../../../../core/utcp/data/call_template.md#calltemplate)) -> AsyncGenerator[Any, None]</summary>
+
+Execute a tool call through this transport streamingly.
+
+
+**Args**
+
+- **`caller`**: The UTCP client that is calling this method.
+- **`tool_name`**: Name of the tool to call (may include provider prefix).
+- **`tool_args`**: Dictionary of arguments to pass to the tool.
+- **`tool_call_template`**: Call template of the tool to call.
+
+
+
+**Returns**
+
+An async generator that yields the tool's response.
+</details>
+
+---
+
+
+
+================================================================================
+FILE: api/plugins/communication_protocols/http/src/utcp_http/openapi_converter.md
+================================================================================
+
+---
+title: openapi_converter
+sidebar_label: openapi_converter
+---
+
+# openapi_converter
+
+**File:** `plugins/communication_protocols/http/src/utcp_http/openapi_converter.py`
+
+### class OpenApiConverter {#openapiconverter}
+
+<details>
+<summary>Documentation</summary>
+
+Converts OpenAPI specifications into UTCP tool definitions.
+
+Processes OpenAPI 2.0 and 3.0 specifications to generate equivalent UTCP
+tools, handling schema resolution, authentication mapping, and proper
+HTTP call_template configuration. Each operation in the OpenAPI spec becomes
+a UTCP tool with appropriate input/output schemas.
+
+
+**Features**
+
+- Complete OpenAPI specification parsing.
+- Recursive JSON reference ($ref) resolution.
+- Authentication scheme conversion (API key, Basic, OAuth2).
+- Input parameter and request body handling.
+- Response schema extraction.
+- URL template and path parameter support.
+- Call template name normalization.
+- Placeholder variable generation for configuration.
+
+
+
+**Basic Openapi Conversion**
+
+```python
+    from utcp_http.openapi_converter import OpenApiConverter
+
+    # Assuming you have a method to fetch and parse the spec
+    openapi_spec = fetch_and_parse_spec("https://api.example.com/openapi.json")
+
+    converter = OpenApiConverter(openapi_spec)
+    manual = converter.convert()
+
+    # Use the generated manual with a UTCP client
+    # client = await UtcpClient.create()
+    # await client.register_manual(manual)
+```
+
+
+
+**Converting Local Openapi File**
+
+```python
+    import yaml
+
+    converter = OpenApiConverter()
+
+
+**With Open("Api_Spec.Yaml", "R") As F**
+
+spec_content = yaml.safe_load(f)
+
+converter = OpenApiConverter(spec_content)
+manual = converter.convert()
+```
+
+
+
+**Architecture**
+
+The converter works by iterating through all paths and operations
+in the OpenAPI spec, extracting relevant information for each
+operation, and creating corresponding UTCP tools with HTTP call_templates.
+
+
+
+**Attributes**
+
+- **`spec`**: The parsed OpenAPI specification dictionary.
+- **`spec_url`**: Optional URL where the specification was retrieved from.
+- **`placeholder_counter`**: Counter for generating unique placeholder variables.
+- **`call_template_name`**: Normalized name for the call_template derived from the spec.
+</details>
+
+#### Methods:
+
+<details>
+<summary>convert(self) -> [UtcpManual](./../../../../../core/utcp/data/utcp_manual.md#utcpmanual)</summary>
+
+Converts the loaded OpenAPI specification into a [UtcpManual](./../../../../../core/utcp/data/utcp_manual.md#utcpmanual).
+
+This is the main entry point for the conversion process. It iterates through
+the paths and operations in the specification, creating a UTCP tool for each
+one.
+
+
+**Returns**
+
+A [UtcpManual](./../../../../../core/utcp/data/utcp_manual.md#utcpmanual) object containing all the tools generated from the spec.
+</details>
+
+---
+
+
+
+================================================================================
+FILE: api/plugins/communication_protocols/http/src/utcp_http/sse_call_template.md
+================================================================================
+
+---
+title: sse_call_template
+sidebar_label: sse_call_template
+---
+
+# sse_call_template
+
+**File:** `plugins/communication_protocols/http/src/utcp_http/sse_call_template.py`
+
+### class SseCallTemplate ([CallTemplate](./../../../../../core/utcp/data/call_template.md#calltemplate)) {#ssecalltemplate}
+
+<details>
+<summary>Documentation</summary>
+
+Provider configuration for Server-Sent Events (SSE) tools.
+
+Enables real-time streaming of events from server to client using the
+Server-Sent Events protocol. Supports automatic reconnection and
+event type filtering. All tool arguments not mapped to URL body, headers
+or query pattern parameters are passed as query parameters using '?arg_name=\{arg_value\}'.
+
+
+**Attributes**
+
+- **`call_template_type`**: Always "sse" for SSE providers.
+- **`url`**: The SSE endpoint URL to connect to.
+- **`event_type`**: Optional filter for specific event types. If None, all events are received.
+- **`reconnect`**: Whether to automatically reconnect on connection loss.
+- **`retry_timeout`**: Timeout in milliseconds before attempting reconnection.
+- **`auth`**: Optional authentication configuration.
+- **`headers`**: Optional static headers for the initial connection.
+- **`body_field`**: Optional tool argument name to map to request body during connection.
+- **`header_fields`**: List of tool argument names to map to HTTP headers during connection.
+</details>
+
+#### Fields:
+
+- call_template_type: Literal['sse']
+- url: str
+- event_type: Optional[str]
+- reconnect: bool
+- retry_timeout: int
+- auth: Optional[[Auth](./../../../../../core/utcp/data/auth.md#auth)]
+- headers: Optional[Dict[str, str]]
+- body_field: Optional[str]
+- header_fields: Optional[List[str]]
+
+---
+
+### class SSECallTemplateSerializer ([Serializer](./../../../../../core/utcp/interfaces/serializer.md#serializer)[SseCallTemplate]) {#ssecalltemplateserializer}
+
+*No class documentation available*
+
+#### Methods:
+
+<details>
+<summary>to_dict(self, obj: SseCallTemplate) -> dict</summary>
+
+*No method documentation available*
+</details>
+
+<details>
+<summary>validate_dict(self, obj: dict) -> SseCallTemplate</summary>
+
+*No method documentation available*
+</details>
+
+---
+
+
+
+================================================================================
+FILE: api/plugins/communication_protocols/http/src/utcp_http/sse_communication_protocol.md
+================================================================================
+
+---
+title: sse_communication_protocol
+sidebar_label: sse_communication_protocol
+---
+
+# sse_communication_protocol
+
+**File:** `plugins/communication_protocols/http/src/utcp_http/sse_communication_protocol.py`
+
+### class SseCommunicationProtocol ([CommunicationProtocol](./../../../../../core/utcp/interfaces/communication_protocol.md#communicationprotocol)) {#ssecommunicationprotocol}
+
+*No class documentation available*
+
+#### Methods:
+
+<details>
+<summary>async register_manual(self, caller, manual_call_template: [CallTemplate](./../../../../../core/utcp/data/call_template.md#calltemplate)) -> [RegisterManualResult](./../../../../../core/utcp/data/register_manual_response.md#registermanualresult)</summary>
+
+*No method documentation available*
+</details>
+
+<details>
+<summary>async deregister_manual(self, caller, manual_call_template: [CallTemplate](./../../../../../core/utcp/data/call_template.md#calltemplate)) -> None</summary>
+
+*No method documentation available*
+</details>
+
+<details>
+<summary>async call_tool(self, caller, tool_name: str, tool_args: Dict[str, Any], tool_call_template: [CallTemplate](./../../../../../core/utcp/data/call_template.md#calltemplate)) -> Any</summary>
+
+*No method documentation available*
+</details>
+
+<details>
+<summary>async call_tool_streaming(self, caller, tool_name: str, tool_args: Dict[str, Any], tool_call_template: [CallTemplate](./../../../../../core/utcp/data/call_template.md#calltemplate)) -> AsyncGenerator[Any, None]</summary>
+
+*No method documentation available*
+</details>
+
+---
+
+
+
+================================================================================
+FILE: api/plugins/communication_protocols/http/src/utcp_http/streamable_http_call_template.md
+================================================================================
+
+---
+title: streamable_http_call_template
+sidebar_label: streamable_http_call_template
+---
+
+# streamable_http_call_template
+
+**File:** `plugins/communication_protocols/http/src/utcp_http/streamable_http_call_template.py`
+
+### class StreamableHttpCallTemplate ([CallTemplate](./../../../../../core/utcp/data/call_template.md#calltemplate)) {#streamablehttpcalltemplate}
+
+<details>
+<summary>Documentation</summary>
+
+Provider configuration for HTTP streaming tools.
+
+Uses HTTP Chunked Transfer Encoding to enable streaming of large responses
+or real-time data. Useful for tools that return large datasets or provide
+progressive results. All tool arguments not mapped to URL body, headers
+or query pattern parameters are passed as query parameters using '?arg_name=\{arg_value\}'.
+
+
+**Attributes**
+
+- **`call_template_type`**: Always "streamable_http" for HTTP streaming providers.
+- **`url`**: The streaming HTTP endpoint URL. Supports path parameters.
+- **`http_method`**: The HTTP method to use (GET or POST).
+- **`content_type`**: The Content-Type header for requests.
+- **`chunk_size`**: Size of each chunk in bytes for reading the stream.
+- **`timeout`**: Request timeout in milliseconds.
+- **`headers`**: Optional static headers to include in requests.
+- **`auth`**: Optional authentication configuration.
+- **`body_field`**: Optional tool argument name to map to HTTP request body.
+- **`header_fields`**: List of tool argument names to map to HTTP request headers.
+</details>
+
+#### Fields:
+
+- call_template_type: Literal['streamable_http']
+- url: str
+- http_method: Literal['GET', 'POST']
+- content_type: str
+- chunk_size: int
+- timeout: int
+- headers: Optional[Dict[str, str]]
+- auth: Optional[[Auth](./../../../../../core/utcp/data/auth.md#auth)]
+- body_field: Optional[str]
+- header_fields: Optional[List[str]]
+
+---
+
+### class StreamableHttpCallTemplateSerializer ([Serializer](./../../../../../core/utcp/interfaces/serializer.md#serializer)[StreamableHttpCallTemplate]) {#streamablehttpcalltemplateserializer}
+
+*No class documentation available*
+
+#### Methods:
+
+<details>
+<summary>to_dict(self, obj: StreamableHttpCallTemplate) -> dict</summary>
+
+*No method documentation available*
+</details>
+
+<details>
+<summary>validate_dict(self, obj: dict) -> StreamableHttpCallTemplate</summary>
+
+*No method documentation available*
+</details>
+
+---
+
+
+
+================================================================================
+FILE: api/plugins/communication_protocols/http/src/utcp_http/streamable_http_communication_protocol.md
+================================================================================
+
+---
+title: streamable_http_communication_protocol
+sidebar_label: streamable_http_communication_protocol
+---
+
+# streamable_http_communication_protocol
+
+**File:** `plugins/communication_protocols/http/src/utcp_http/streamable_http_communication_protocol.py`
+
+### class StreamableHttpCommunicationProtocol ([CommunicationProtocol](./../../../../../core/utcp/interfaces/communication_protocol.md#communicationprotocol)) {#streamablehttpcommunicationprotocol}
+
+*No class documentation available*
+
+#### Methods:
+
+<details>
+<summary>async register_manual(self, caller, manual_call_template: [CallTemplate](./../../../../../core/utcp/data/call_template.md#calltemplate)) -> [RegisterManualResult](./../../../../../core/utcp/data/register_manual_response.md#registermanualresult)</summary>
+
+*No method documentation available*
+</details>
+
+<details>
+<summary>async deregister_manual(self, caller, manual_call_template: [CallTemplate](./../../../../../core/utcp/data/call_template.md#calltemplate)) -> None</summary>
+
+*No method documentation available*
+</details>
+
+<details>
+<summary>async call_tool(self, caller, tool_name: str, tool_args: Dict[str, Any], tool_call_template: [CallTemplate](./../../../../../core/utcp/data/call_template.md#calltemplate)) -> Any</summary>
+
+*No method documentation available*
+</details>
+
+<details>
+<summary>async call_tool_streaming(self, caller, tool_name: str, tool_args: Dict[str, Any], tool_call_template: [CallTemplate](./../../../../../core/utcp/data/call_template.md#calltemplate)) -> AsyncGenerator[Any, None]</summary>
+
+*No method documentation available*
+</details>
+
+---
+
+
+
+================================================================================
+FILE: api/plugins/communication_protocols/mcp/src/utcp_mcp/mcp_call_template.md
+================================================================================
+
+---
+title: mcp_call_template
+sidebar_label: mcp_call_template
+---
+
+# mcp_call_template
+
+**File:** `plugins/communication_protocols/mcp/src/utcp_mcp/mcp_call_template.py`
+
+### class McpConfig {#mcpconfig}
+
+<details>
+<summary>Documentation</summary>
+
+Implementing this class is not required!!!
+The McpCallTemplate just needs to support a MCP compliant server configuration.
+
+Configuration container for multiple MCP servers.
+
+Holds a collection of named MCP server configurations, allowing
+a single MCP provider to manage multiple server connections.
+
+
+**Attributes**
+
+- **`mcpServers`**: Dictionary mapping server names to their configurations.
+</details>
+
+#### Fields:
+
+- mcpServers: Dict[str, Dict[str, Any]]
+
+---
+
+### class McpCallTemplate ([CallTemplate](./../../../../../core/utcp/data/call_template.md#calltemplate)) {#mcpcalltemplate}
+
+<details>
+<summary>Documentation</summary>
+
+Provider configuration for Model Context Protocol (MCP) tools.
+
+Enables communication with MCP servers that provide structured tool
+interfaces. Supports both stdio (local process) and HTTP (remote)
+transport methods.
+
+
+**Basic Mcp Server With Stdio Transport**
+
+```json
+    {
+      "name": "mcp_server",
+      "call_template_type": "mcp",
+      "config": {
+        "mcpServers": {
+          "filesystem": {
+            "command": "node",
+            "args": ["mcp-server.js"],
+            "env": {"NODE_ENV": "production"}
+          }
+        }
+      }
+    }
+```
+
+
+
+**Mcp Server With Working Directory**
+
+```json
+    {
+      "name": "mcp_tools",
+      "call_template_type": "mcp",
+      "config": {
+        "mcpServers": {
+          "tools": {
+            "command": "python",
+            "args": ["-m", "mcp_server"],
+            "cwd": "/app/mcp",
+            "env": {
+              "PYTHONPATH": "/app",
+              "LOG_LEVEL": "INFO"
+            }
+          }
+        }
+      }
+    }
+```
+
+
+
+**Mcp Server With Oauth2 Authentication**
+
+```json
+    {
+      "name": "secure_mcp",
+      "call_template_type": "mcp",
+      "config": {
+        "mcpServers": {
+          "secure_server": {
+            "transport": "http",
+            "url": "https://mcp.example.com"
+          }
+        }
+      },
+      "auth": {
+        "auth_type": "oauth2",
+        "token_url": "https://auth.example.com/token",
+        "client_id": "${CLIENT_ID}",
+        "client_secret": "${CLIENT_SECRET}",
+        "scope": "read:tools"
+      }
+    }
+```
+
+
+
+**During Migration (Utcp With Mcp)**
+
+```python
+    # UTCP Client with MCP plugin
+    client = await UtcpClient.create()
+    result = await client.call_tool("filesystem.read_file", {
+        "path": "/data/file.txt"
+    })
+```
+
+
+
+**After Migration (Pure Utcp)**
+
+```python
+    # UTCP Client with native protocol
+    client = await UtcpClient.create()
+    result = await client.call_tool("filesystem.read_file", {
+        "path": "/data/file.txt"
+    })
+```
+
+
+
+**Attributes**
+
+- **`call_template_type`**: Always "mcp" for MCP providers.
+- **`config`**: Configuration object containing MCP server definitions.
+  This follows the same format as the official MCP server configuration.
+- **`auth`**: Optional OAuth2 authentication for HTTP-based MCP servers.
+- **`register_resources_as_tools`**: Whether to register MCP resources as callable tools.
+  When True, server resources are exposed as tools that can be called.
+  Default is False.
+</details>
+
+#### Fields:
+
+- call_template_type: Literal['mcp']
+- config: McpConfig
+- auth: Optional[[OAuth2Auth](./../../../../../core/utcp/data/auth_implementations/oauth2_auth.md#oauth2auth)]
+- register_resources_as_tools: bool
+
+---
+
+### class McpCallTemplateSerializer ([Serializer](./../../../../../core/utcp/interfaces/serializer.md#serializer)[McpCallTemplate]) {#mcpcalltemplateserializer}
+
+*No class documentation available*
+
+#### Methods:
+
+<details>
+<summary>to_dict(self, obj: McpCallTemplate) -> dict</summary>
+
+*No method documentation available*
+</details>
+
+<details>
+<summary>validate_dict(self, obj: dict) -> McpCallTemplate</summary>
+
+*No method documentation available*
+</details>
+
+---
+
+
+
+================================================================================
+FILE: api/plugins/communication_protocols/mcp/src/utcp_mcp/mcp_communication_protocol.md
+================================================================================
+
+---
+title: mcp_communication_protocol
+sidebar_label: mcp_communication_protocol
+---
+
+# mcp_communication_protocol
+
+**File:** `plugins/communication_protocols/mcp/src/utcp_mcp/mcp_communication_protocol.py`
+
+### class McpCommunicationProtocol ([CommunicationProtocol](./../../../../../core/utcp/interfaces/communication_protocol.md#communicationprotocol)) {#mcpcommunicationprotocol}
+
+*No class documentation available*
+
+#### Methods:
+
+<details>
+<summary>async register_manual(self, caller: '[UtcpClient](./../../../../../core/utcp/utcp_client.md#utcpclient)', manual_call_template: [CallTemplate](./../../../../../core/utcp/data/call_template.md#calltemplate)) -> [RegisterManualResult](./../../../../../core/utcp/data/register_manual_response.md#registermanualresult)</summary>
+
+*No method documentation available*
+</details>
+
+<details>
+<summary>async call_tool(self, caller: '[UtcpClient](./../../../../../core/utcp/utcp_client.md#utcpclient)', tool_name: str, tool_args: Dict[str, Any], tool_call_template: [CallTemplate](./../../../../../core/utcp/data/call_template.md#calltemplate)) -> Any</summary>
+
+*No method documentation available*
+</details>
+
+<details>
+<summary>async call_tool_streaming(self, caller: '[UtcpClient](./../../../../../core/utcp/utcp_client.md#utcpclient)', tool_name: str, tool_args: Dict[str, Any], tool_call_template: [CallTemplate](./../../../../../core/utcp/data/call_template.md#calltemplate)) -> AsyncGenerator[Any, None]</summary>
+
+*No method documentation available*
+</details>
+
+---
+
+
+
+================================================================================
+FILE: api/plugins/communication_protocols/text/src/utcp_text/text_call_template.md
+================================================================================
+
+---
+title: text_call_template
+sidebar_label: text_call_template
+---
+
+# text_call_template
+
+**File:** `plugins/communication_protocols/text/src/utcp_text/text_call_template.py`
+
+### class TextCallTemplate ([CallTemplate](./../../../../../core/utcp/data/call_template.md#calltemplate)) {#textcalltemplate}
+
+<details>
+<summary>Documentation</summary>
+
+Call template for text file-based manuals and tools.
+
+Reads UTCP manuals or tool definitions from local JSON/YAML files. Useful for
+static tool configurations or environments where manuals are distributed as files.
+
+
+**Attributes**
+
+- **`call_template_type`**: Always "text" for text file call templates.
+- **`file_path`**: Path to the file containing the UTCP manual or tool definitions.
+- **`auth`**: Always None - text call templates don't support authentication.
+</details>
+
+#### Fields:
+
+- call_template_type: Literal['text']
+- file_path: str
+- auth: None
+
+---
+
+### class TextCallTemplateSerializer ([Serializer](./../../../../../core/utcp/interfaces/serializer.md#serializer)[TextCallTemplate]) {#textcalltemplateserializer}
+
+*No class documentation available*
+
+#### Methods:
+
+<details>
+<summary>to_dict(self, obj: TextCallTemplate) -> dict</summary>
+
+*No method documentation available*
+</details>
+
+<details>
+<summary>validate_dict(self, obj: dict) -> TextCallTemplate</summary>
+
+*No method documentation available*
+</details>
+
+---
+
+
+
+================================================================================
+FILE: api/plugins/communication_protocols/text/src/utcp_text/text_communication_protocol.md
+================================================================================
+
+---
+title: text_communication_protocol
+sidebar_label: text_communication_protocol
+---
+
+# text_communication_protocol
+
+**File:** `plugins/communication_protocols/text/src/utcp_text/text_communication_protocol.py`
+
+### class TextCommunicationProtocol ([CommunicationProtocol](./../../../../../core/utcp/interfaces/communication_protocol.md#communicationprotocol)) {#textcommunicationprotocol}
+
+*No class documentation available*
+
+#### Methods:
+
+<details>
+<summary>async register_manual(self, caller: '[UtcpClient](./../../../../../core/utcp/utcp_client.md#utcpclient)', manual_call_template: [CallTemplate](./../../../../../core/utcp/data/call_template.md#calltemplate)) -> [RegisterManualResult](./../../../../../core/utcp/data/register_manual_response.md#registermanualresult)</summary>
+
+*No method documentation available*
+</details>
+
+<details>
+<summary>async deregister_manual(self, caller: '[UtcpClient](./../../../../../core/utcp/utcp_client.md#utcpclient)', manual_call_template: [CallTemplate](./../../../../../core/utcp/data/call_template.md#calltemplate)) -> None</summary>
+
+*No method documentation available*
+</details>
+
+<details>
+<summary>async call_tool(self, caller: '[UtcpClient](./../../../../../core/utcp/utcp_client.md#utcpclient)', tool_name: str, tool_args: Dict[str, Any], tool_call_template: [CallTemplate](./../../../../../core/utcp/data/call_template.md#calltemplate)) -> Any</summary>
+
+*No method documentation available*
+</details>
+
+<details>
+<summary>async call_tool_streaming(self, caller: '[UtcpClient](./../../../../../core/utcp/utcp_client.md#utcpclient)', tool_name: str, tool_args: Dict[str, Any], tool_call_template: [CallTemplate](./../../../../../core/utcp/data/call_template.md#calltemplate)) -> AsyncGenerator[Any, None]</summary>
+
+*No method documentation available*
+</details>
+
+---
+
+
+
+================================================================================
+FILE: for-tool-providers.md
+================================================================================
+
+---
+id: for-tool-providers
+title: For Tool Providers
+sidebar_position: 2
+---
+
+# For Tool Providers
+
+:::info Language Note
+This guide covers how to expose your existing APIs and services as UTCP tools. UTCP implementations are available in multiple languages - check the [UTCP GitHub organization](https://github.com/universal-tool-calling-protocol) for Python, TypeScript, Go, and other language implementations.
+:::
+
+This guide helps you expose your tools through UTCP so they can be discovered and used by AI agents and other applications.
+
+## Overview
+
+As a tool provider, you'll create a **UTCP Manual** - a standardized description of your tools that tells clients how to call them directly using their native protocols. This eliminates the need for wrapper servers and allows direct communication.
+
+## Quick Start
+
+### 1. Create a Simple Manual
+
+```json
+{
+  "manual_version": "1.0.0",
+  "utcp_version": "1.0.1",
+  "tools": [
+    {
+      "name": "get_user",
+      "description": "Retrieve user information by ID",
+      "inputs": {
+        "type": "object",
+        "properties": {
+          "user_id": {"type": "string", "description": "User identifier"}
+        },
+        "required": ["user_id"]
+      },
+      "outputs": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string"},
+          "name": {"type": "string"},
+          "email": {"type": "string"}
+        }
+      },
+      "tool_call_template": {
+        "call_template_type": "http",
+        "url": "https://api.example.com/users/{user_id}",
+        "http_method": "GET"
+      }
+    }
+  ]
+}
+```
+
+### 2. Expose via Discovery Endpoint
+
+Create an HTTP endpoint that returns your UTCP manual:
+
+**Endpoint**: `GET /utcp`
+**Response**:
+```json
+{
+  "manual_version": "1.0.0",
+  "utcp_version": "1.0.1",
+  "tools": [
+    // ... your tools here
+  ]
+}
+```
+
+Your existing API endpoints remain unchanged. For example:
+- `GET /users/{user_id}` - Returns user data
+- `POST /orders` - Creates new orders
+- etc.
+
+## Manual Structure
+
+The UTCP manual follows a standardized structure that defines your tools and how to call them. For complete field specifications, data types, and validation rules, see the [UTCP Manual API Reference](./api/core/utcp/data/utcp_manual.md).
+
+### Key Components
+
+- **Manual metadata**: Version information and API details
+- **Tool definitions**: Description of available tools and their capabilities  
+- **Call templates**: Instructions for invoking each tool
+- **Authentication**: Security configuration for tool access
+- **Variables**: Dynamic values for tool parameters
+
+### Tool Definition
+
+Tools are defined in your UTCP manual with their input parameters, call instructions, and optional metadata. For complete field specifications, see the [Tool API Reference](./api/core/utcp/data/tool.md).
+
+## Communication Protocol Plugins
+
+### HTTP Tools
+
+Most common for REST APIs:
+
+```json
+{
+  "name": "create_user",
+  "description": "Create a new user account",
+  "inputs": {
+    "type": "object",
+    "properties": {
+      "user_fields": {
+        "type": "object",
+        "properties": {
+          "name": {"type": "string"},
+          "email": {"type": "string", "format": "email"}
+        },
+        "required": ["name", "email"]
+      }
+    },
+    "required": ["user_fields"]
+  },
+  "tool_call_template": {
+    "call_template_type": "http",
+    "url": "https://api.example.com/users",
+    "http_method": "POST",
+    "auth": {
+        "auth_type": "api_key",
+        "api_key": "Bearer ${API_TOKEN}",
+        "var_name": "Authorization",
+        "location": "header"
+    },
+    "body_field": "user_fields"
+  }
+}
+```
+
+### CLI Tools
+
+For command-line applications:
+
+```json
+{
+  "name": "git_analysis",
+  "description": "Analyze git repository status and commit history",
+  "inputs": {
+    "type": "object",
+    "properties": {
+      "repo_path": {"type": "string", "description": "Path to git repository"}
+    },
+    "required": ["repo_path"]
+  },
+  "tool_call_template": {
+    "call_template_type": "cli",
+    "commands": [
+      {
+        "command": "cd UTCP_ARG_repo_path_UTCP_END",
+        "append_to_final_output": false
+      },
+      {
+        "command": "git status --porcelain",
+        "append_to_final_output": false
+      },
+      {
+        "command": "echo \"Status: $CMD_1_OUTPUT, Files changed: $(echo \"$CMD_1_OUTPUT\" | wc -l)\"",
+        "append_to_final_output": true
+      }
+    ]
+  }
+}
+```
+
+## Authentication
+
+### API Key Authentication
+
+```json
+{
+  "auth": {
+    "auth_type": "api_key",
+    "api_key": "${API_KEY}",
+    "var_name": "X-API-Key",
+    "location": "header"
+  }
+}
+```
+
+### Bearer Token
+
+To use a Bearer Token, you can use the `api_key` authentication type. 
+
+```json
+{
+  "auth": {
+    "auth_type": "api_key",
+    "api_key": "Bearer ${ACCESS_TOKEN}",
+    "var_name": "Authorization",
+    "location": "header"
+  }
+}
+```
+
+### OAuth2
+
+```json
+{
+  "auth": {
+    "auth_type": "oauth2",
+    "client_id": "${CLIENT_ID}",
+    "client_secret": "${CLIENT_SECRET}",
+    "token_url": "https://auth.example.com/token",
+    "scope": "read:users write:users"
+  }
+}
+```
+
+### Per-Tool Authentication
+
+```json
+{
+  "name": "admin_action",
+  "description": "Perform admin action",
+  "tool_call_template": {
+    "call_template_type": "http",
+    "url": "https://api.example.com/admin/action",
+    "http_method": "POST",
+    "auth": {
+      "auth_type": "api_key",
+      "api_key": "${ADMIN_TOKEN}",
+      "var_name": "Authorization",
+      "location": "header"
+    }
+  }
+}
+```
+
+## Variable Substitution
+
+Use `${VARIABLE_NAME}` syntax for dynamic values:
+
+### From Tool Arguments
+
+```json
+{
+  "url": "https://api.example.com/users/{user_id}"
+}
+```
+
+### From Environment Variables
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer ${API_TOKEN}",
+    "X-Client-ID": "${CLIENT_ID}"
+  }
+}
+```
+
+### Default Values
+
+```json
+{
+  "manual_version": "1.0.0",
+  "utcp_version": "1.0.1",
+  "variables": {
+    "base_url": "https://api.example.com",
+    "timeout": 30
+  },
+  "tools": [
+    {
+      "name": "get_data",
+      "tool_call_template": {
+        "call_template_type": "http",
+        "url": "${base_url}/data"
+      }
+    }
+  ]
+}
+```
+
+## Implementation Examples
+
+### REST API Implementation
+
+For a typical REST API, you'll need to:
+
+1. **Keep your existing endpoints unchanged**
+2. **Add a UTCP discovery endpoint** at `/utcp`
+3. **Map your API operations to UTCP tools**
+
+Example API structure:
+```
+GET  /users/{user_id}     # Your existing endpoint
+POST /users               # Your existing endpoint  
+GET  /utcp                # New UTCP discovery endpoint
+```
+
+The UTCP manual describes how to call your existing endpoints:
+
+```json
+{
+  "manual_version": "1.0.0",
+  "utcp_version": "1.0.1",
+  "info": {
+    "title": "User Management API",
+    "version": "1.0.0",
+    "description": "API for managing user accounts"
+  },
+  "tools": [
+    {
+      "name": "get_user",
+      "description": "Retrieve user information by ID",
+      "inputs": {
+        "type": "object",
+        "properties": {
+          "user_id": {"type": "string"}
+        },
+        "required": ["user_id"]
+      },
+      "outputs": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string"},
+          "name": {"type": "string"},
+          "email": {"type": "string"}
+        }
+      },
+      "tool_call_template": {
+        "call_template_type": "http",
+        "url": "https://api.example.com/users/{user_id}",
+        "http_method": "GET",
+        "auth": {
+          "auth_type": "api_key",
+          "api_key": "Bearer ${API_TOKEN}",
+          "var_name": "Authorization",
+          "location": "header"
+        }
+      }
+    },
+    {
+      "name": "create_user",
+      "description": "Create a new user account",
+      "inputs": {
+        "type": "object",
+        "properties": {
+          "name": {"type": "string"},
+          "email": {"type": "string"}
+        },
+        "required": ["name", "email"]
+      },
+      "tool_call_template": {
+        "call_template_type": "http",
+        "url": "https://api.example.com/users",
+        "http_method": "POST",
+        "auth": {
+          "auth_type": "api_key",
+          "api_key": "Bearer ${API_TOKEN}",
+          "var_name": "Authorization",
+          "location": "header"
+        },
+        "body_field": "user_data"
+      }
+    }
+  ]
+}
+```
+
+## OpenAPI Integration
+
+If you already have an OpenAPI/Swagger specification, you can automatically convert it to a UTCP manual:
+
+### Automatic Conversion
+
+Many UTCP implementations provide OpenAPI converters that can:
+
+1. **Parse OpenAPI specifications** from URLs or files
+2. **Convert paths to UTCP tools** automatically
+3. **Map authentication schemes** to UTCP auth types
+4. **Generate proper input/output schemas**
+
+### Conversion Configuration
+
+You can customize the conversion process:
+
+```json
+{
+  "source": "https://api.example.com/openapi.json",
+  "base_url": "https://api.example.com",
+  "include_operations": ["get", "post"],
+  "exclude_paths": ["/internal/*"],
+  "auth_template": {
+    "auth_type": "api_key",
+    "api_key": "${API_KEY}",
+    "var_name": "X-API-Key",
+    "location": "header"
+  }
+}
+```
+
+### Manual Review
+
+After automatic conversion:
+1. **Review generated tools** for accuracy
+2. **Add missing descriptions** and examples
+3. **Validate input/output schemas**
+4. **Test with UTCP clients**
+5. **Customize authentication** as needed
+
+## Best Practices
+
+### Manual Design
+
+1. **Clear Descriptions**: Write clear, concise tool descriptions
+2. **Comprehensive Schemas**: Use detailed JSON schemas for inputs/outputs
+3. **Consistent Naming**: Use consistent naming conventions
+4. **Version Management**: Use semantic versioning for your manual
+5. **Documentation**: Include examples and usage notes
+
+### Security
+
+1. **Authentication**: Always implement proper authentication
+2. **Input Validation**: Validate all inputs on your API side
+3. **Rate Limiting**: Implement rate limiting to prevent abuse
+4. **HTTPS Only**: Use HTTPS for all production endpoints
+5. **Credential Management**: Never hardcode credentials in manuals
+
+### Performance
+
+1. **Efficient Endpoints**: Design efficient API endpoints
+2. **Caching**: Implement appropriate caching strategies
+3. **Pagination**: Use pagination for large result sets
+4. **Timeouts**: Set reasonable timeout values
+5. **Monitoring**: Monitor API performance and usage
+
+### Maintenance
+
+1. **Versioning**: Version your manual and API together
+2. **Backward Compatibility**: Maintain backward compatibility when possible
+3. **Deprecation**: Provide clear deprecation notices
+4. **Testing**: Test your manual with UTCP clients
+5. **Documentation**: Keep documentation up to date
+
+## Testing Your Manual
+
+### Manual Validation
+
+Validate your UTCP manual structure:
+
+1. **JSON Schema Validation**: Ensure your manual follows the UTCP schema
+2. **Tool Definition Validation**: Check that all tools have required fields
+3. **Call Template Validation**: Verify call templates are properly formatted
+4. **Authentication Validation**: Test authentication configurations
+
+### Integration Testing
+
+Test your manual with UTCP clients:
+
+1. **Tool Discovery**: Verify clients can discover your tools
+2. **Tool Execution**: Test actual tool calls with various inputs
+3. **Error Handling**: Test error scenarios and responses
+4. **Authentication**: Verify authentication works correctly
+5. **Performance**: Test response times and reliability
+
+### Testing Checklist
+
+- [ ] Manual validates against UTCP schema
+- [ ] All tools have unique names
+- [ ] All required fields are present
+- [ ] Call templates are correctly formatted
+- [ ] Authentication works as expected
+- [ ] Tools return expected outputs
+- [ ] Error responses are properly formatted
+- [ ] Performance meets requirements
+
+## Migration Strategies
+
+### From OpenAPI
+
+1. **Automatic Conversion**: Use OpenAPI converter for initial conversion
+2. **Manual Refinement**: Refine converted manual for better descriptions
+3. **Authentication Setup**: Configure authentication properly
+4. **Testing**: Test converted manual thoroughly
+
+### From MCP
+
+1. **Wrapper Approach**: Use UTCP-MCP plugin initially
+2. **Gradual Migration**: Migrate tools one by one to native protocols
+3. **Direct Implementation**: Implement tools using native UTCP protocols
+4. **Deprecation**: Remove MCP dependency once migration is complete
+
+## Common Patterns
+
+### CRUD Operations
+
+```json
+{
+  "tools": [
+    {
+      "name": "create_resource",
+      "tool_call_template": {
+        "call_template_type": "http",
+        "url": "https://api.example.com/resources",
+        "http_method": "POST"
+      }
+    },
+    {
+      "name": "get_resource",
+      "tool_call_template": {
+        "call_template_type": "http",
+        "url": "https://api.example.com/resources/${id}",
+        "http_method": "GET"
+      }
+    },
+    {
+      "name": "update_resource",
+      "tool_call_template": {
+        "call_template_type": "http",
+        "url": "https://api.example.com/resources/${id}",
+        "http_method": "PUT"
+      }
+    },
+    {
+      "name": "delete_resource",
+      "tool_call_template": {
+        "call_template_type": "http",
+        "url": "https://api.example.com/resources/${id}",
+        "http_method": "DELETE"
+      }
+    }
+  ]
+}
+```
+
+### Batch Operations
+
+```json
+{
+  "name": "batch_process",
+  "description": "Process multiple items in batch",
+  "inputs": {
+    "type": "object",
+    "properties": {
+      "items": {
+        "type": "array",
+        "items": {"type": "object"}
+      }
+    }
+  },
+  "tool_call_template": {
+    "call_template_type": "http",
+    "url": "https://api.example.com/batch",
+    "http_method": "POST",
+    "body_field": "items"
+  }
+}
+```
+
+## Next Steps
+
+1. **Design Your Manual**: Plan your tool structure and descriptions
+2. **Choose Protocols**: Select appropriate communication protocols
+3. **Implement Discovery**: Add the `/utcp` endpoint to your API
+4. **Test Integration**: Test with UTCP clients
+5. **Monitor Usage**: Monitor how your tools are being used
+6. **Iterate**: Improve based on usage patterns and feedback
+
+For more information, see:
+- [Communication Protocol Plugins](./protocols/index.md)
+- [Implementation Guide](./implementation.md)
+- [Security Considerations](./security.md)
+
+## Language-Specific Implementation
+
+For detailed implementation examples and code samples in your programming language:
+
+- **Multi-language**: [UTCP Implementation Examples](https://github.com/universal-tool-calling-protocol) - Examples across Python, TypeScript, Go, and other languages
+- **TypeScript**: [TypeScript UTCP Documentation](https://github.com/universal-tool-calling-protocol/typescript-utcp/tree/main/docs)
+- **Other languages**: Check respective repositories in the [UTCP GitHub organization](https://github.com/universal-tool-calling-protocol)
+
+
+
+================================================================================
+FILE: implementation.md
+================================================================================
+
+---
+id: implementation
+title: Implementation Guide
+sidebar_position: 4
+---
+
+# UTCP Implementation Guide
+
+This guide covers the core concepts and patterns for implementing UTCP in any programming language, whether you're building tool providers or tool consumers.
+
+## Quick Start
+
+### 1. Install UTCP Library
+
+Choose the UTCP implementation for your programming language:
+
+- **Python**: `pip install utcp utcp-http utcp-cli`
+- **Node.js**: `npm install @utcp/core @utcp/http @utcp/cli`
+- **Other languages**: Check the [UTCP GitHub organization](https://github.com/universal-tool-calling-protocol)
+
+### 2. Create Your First Tool Provider
+
+Create an HTTP endpoint that serves a UTCP manual:
+
+**Endpoint**: `GET /utcp`
+**Response**:
+```json
+{
+  "manual_version": "1.0.0",
+  "utcp_version": "1.0.1",
+  "info": {
+    "title": "Weather API",
+    "version": "1.0.0"
+  },
+  "tools": [
+    {
+      "name": "get_weather",
+      "description": "Get current weather for a location",
+      "inputs": {
+        "type": "object",
+        "properties": {
+          "location": {"type": "string"}
+        },
+        "required": ["location"]
+      },
+      "tool_call_template": {
+        "call_template_type": "http",
+        "url": "https://api.weather.com/current",
+        "http_method": "GET",
+        "auth": {
+            "auth_type": "api_key",
+            "api_key": "${WEATHER_API_KEY}",
+            "var_name": "appid",
+            "location": "query"
+        }
+      }
+    }
+  ]
+}
+```
+
+### 3. Create Your First Client
+
+Configure a UTCP client to discover and call tools:
+
+**Configuration**:
+```json
+{
+  "manual_call_templates": [
+    {
+      "name": "weather_service",
+      "call_template_type": "http",
+      "url": "https://api.weather.com/utcp",
+      "http_method": "GET"
+    }
+  ],
+  "variables": {
+    "WEATHER_API_KEY": "your-api-key"
+  }
+}
+```
+
+**Usage**:
+1. Initialize UTCP client with configuration
+2. Discover tools from the weather service
+3. Call the `get_weather` tool with location parameter
+
+## Core Concepts
+
+### UTCP Manual
+
+A UTCP manual is a JSON document that describes available tools and how to call them:
+
+```json
+{
+  "manual_version": "1.0.0",
+  "utcp_version": "1.0.1",
+  "info": {
+    "title": "API Name",
+    "version": "1.0.0",
+    "description": "API description"
+  },
+  "tools": [
+    {
+      "name": "tool_name",
+      "description": "Tool description",
+      "inputs": {
+        "type": "object",
+        "properties": {
+          "param": {"type": "string"}
+        }
+      },
+      "outputs": {
+        "type": "object",
+        "properties": {
+          "result": {"type": "string"}
+        }
+      },
+      "tool_call_template": {
+        "call_template_type": "http",
+        "url": "https://api.example.com/endpoint",
+        "http_method": "POST"
+      }
+    }
+  ]
+}
+```
+
+### Call Templates
+
+Call templates define how to invoke tools using specific protocols:
+
+#### HTTP Call Template
+```json
+{
+  "call_template_type": "http",
+  "url": "https://api.example.com/endpoint",
+  "http_method": "POST",
+  "auth": {
+    "auth_type": "api_key",
+    "api_key": "${API_TOKEN}",
+    "var_name": "Authorization",
+    "location": "header"
+  },
+  "body_field": "body"
+}
+
+Tool arguments not used in the URL path or headers will be sent as query parameters for GET requests, or in the request body for POST/PUT/PATCH requests. The `body_field` specifies which tool argument contains the data for the request body.
+```
+
+#### CLI Call Template
+```json
+{
+  "call_template_type": "cli",
+  "commands": [
+    {
+      "command": "cd /app",
+      "append_to_final_output": false
+    },
+    {
+      "command": "python script.py UTCP_ARG_input_UTCP_END",
+      "append_to_final_output": true
+    }
+  ],
+  "env_vars": {
+    "PYTHONPATH": "/app/lib"
+  },
+  "working_dir": "/app"
+}
+```
+
+### Variable Substitution
+
+Variables in call templates are replaced with actual values:
+
+- **Tool arguments**: `${argument_name}`
+- **Environment variables**: `${ENV_VAR}`
+- **Configuration variables**: `${config.variable}`
+
+## Tool Provider Implementation
+
+### Manual Structure
+
+Create a well-structured UTCP manual:
+
+1. **Info Section**: Describe your API
+2. **Tools Array**: Define each available tool
+3. **Input Schemas**: Specify required parameters
+4. **Output Schemas**: Document return values
+5. **Call Templates**: Define how to invoke each tool
+
+### Discovery Endpoint
+
+Expose your manual via HTTP:
+
+```
+GET /utcp
+Content-Type: application/json
+
+{
+  "manual_version": "1.0.0",
+  "utcp_version": "1.0.1",
+  "tools": [...]
+}
+```
+
+### Authentication
+
+Support various authentication methods:
+
+#### API Key Authentication
+```json
+{
+  "auth": {
+    "auth_type": "api_key",
+    "api_key": "${API_KEY}",
+    "var_name": "X-API-Key",
+    "location": "header"
+  }
+}
+```
+
+#### OAuth2 Authentication
+```json
+{
+  "auth": {
+    "auth_type": "oauth2",
+    "client_id": "${CLIENT_ID}",
+    "client_secret": "${CLIENT_SECRET}",
+    "token_url": "https://auth.example.com/token"
+  }
+}
+```
+
+## Tool Consumer Implementation
+
+### Client Configuration
+
+Configure your UTCP client:
+
+#### File-based Configuration
+```yaml
+# utcp-config.yaml
+manual_call_templates:
+  - name: weather_service
+    call_template_type: http
+    url: https://api.weather.com/utcp
+
+variables:
+  WEATHER_API_KEY: your-api-key
+  
+load_variables_from:
+  - variable_loader_type: dotenv
+    env_file_path: .env
+```
+
+#### Programmatic Configuration
+```json
+{
+  "manual_call_templates": [
+    {
+      "name": "service_name",
+      "call_template_type": "http",
+      "url": "https://api.example.com/utcp"
+    }
+  ],
+  "variables": {
+    "API_KEY": "your-key"
+  }
+}
+```
+
+### Tool Discovery
+
+Discover available tools:
+
+1. **List Tools**: Get all available tools
+2. **Tool Information**: Get detailed tool metadata
+3. **Filter Tools**: Find tools by name, tags, or description
+
+### Tool Execution
+
+Execute tools with proper error handling:
+
+1. **Basic Calls**: Simple tool invocation
+2. **Batch Calls**: Execute multiple tools
+3. **Context Passing**: Pass context between calls
+4. **Error Handling**: Handle failures gracefully
+
+## Advanced Implementation Patterns
+
+### Custom Protocol Plugins
+
+Extend UTCP with custom communication protocols:
+
+1. **Define Call Template**: Structure for your protocol
+2. **Implement Communication Handler**: Protocol-specific logic
+3. **Register Protocol**: Make it available to clients
+
+Example custom protocol structure:
+```json
+{
+  "call_template_type": "custom",
+  "custom_field": "value",
+  "timeout": 30
+}
+```
+
+### Custom Tool Repositories
+
+Implement custom tool storage:
+
+1. **Tool Storage**: How tools are stored and retrieved
+2. **Search Functionality**: Tool discovery and filtering
+3. **Caching**: Performance optimization
+4. **Synchronization**: Multi-client coordination
+
+### Testing Strategies
+
+#### Unit Testing Tool Providers
+- Test manual generation
+- Validate tool definitions
+- Test authentication
+- Mock external dependencies
+
+#### Integration Testing
+- Test tool discovery
+- Test tool execution
+- Test error scenarios
+- Test performance
+
+#### End-to-End Testing
+- Test complete workflows
+- Test multiple protocols
+- Test real-world scenarios
+- Test scalability
+
+## Best Practices
+
+### Performance
+- Use connection pooling
+- Implement caching
+- Optimize tool discovery
+- Monitor response times
+
+### Security
+- Validate all inputs
+- Use secure authentication
+- Implement rate limiting
+- Log security events
+
+### Reliability
+- Implement retry logic
+- Handle network failures
+- Use circuit breakers
+- Monitor tool health
+
+### Maintainability
+- Version your manuals
+- Document all tools
+- Use consistent naming
+- Provide examples
+
+## Deployment Considerations
+
+### Scaling
+- Load balance tool providers
+- Cache tool discoveries
+- Use async processing
+- Monitor resource usage
+
+### Monitoring
+- Track tool usage
+- Monitor error rates
+- Log performance metrics
+- Set up alerts
+
+### Security
+- Use HTTPS everywhere
+- Implement proper authentication
+- Validate all inputs
+- Monitor for abuse
+
+## Language-Specific Implementation
+
+For detailed implementation examples and code samples in your programming language:
+
+- **Multi-language**: [UTCP Implementation Examples](https://github.com/universal-tool-calling-protocol) - Examples across Python, TypeScript, Go, and other languages
+- **TypeScript**: [TypeScript UTCP Documentation](https://github.com/universal-tool-calling-protocol/typescript-utcp/tree/main/docs)
+- **Other languages**: Check respective repositories in the [UTCP GitHub organization](https://github.com/universal-tool-calling-protocol)
+
+For more detailed information, see:
+- [Communication Protocol Plugins](./protocols/index.md)
+- [API Reference](./api/index.md)
+- [Security Considerations](./security.md)
+
+
+
+================================================================================
+FILE: index.md
+================================================================================
+
+---
+id: index
+title: Introduction
+sidebar_position: 1
+---
+
+# Universal Tool Calling Protocol (UTCP)
+
+:::info Language Examples
+UTCP is available in multiple languages - see [Python](https://github.com/universal-tool-calling-protocol/python-utcp), [TypeScript](https://github.com/universal-tool-calling-protocol/typescript-utcp), [Go](https://github.com/universal-tool-calling-protocol/go-utcp), and other implementations in the [UTCP GitHub organization](https://github.com/universal-tool-calling-protocol).
+:::
+
+UTCP is a lightweight, secure, and scalable standard that enables AI agents and applications to discover and call tools directly using their native protocols - **no wrapper servers required**.
+
+## Why UTCP?
+
+### The Problem with Current Approaches
+Most tool integration solutions force you to:
+- Build and maintain wrapper servers for every tool
+- Route all traffic through a middleman protocol
+- Reimplement existing authentication and security
+- Accept additional latency and complexity
+
+### The UTCP Solution
+UTCP acts as a **"manual"** that tells agents how to call your tools directly:
+
+:::tip Core Philosophy
+*"If a human can call your API, an AI agent should be able to call it too - with the same security and no additional infrastructure."*
+:::
+
+## OpenAPI Compatibility
+
+UTCP extends OpenAPI for AI agents while maintaining full backward compatibility. Where OpenAPI describes APIs for human developers, UTCP adds agent-focused enhancements: `tags` for categorization, `average_response_size` for resource planning, multi-protocol support (HTTP, CLI, gRPC, MCP), and direct execution instructions. Existing OpenAPI specs can be automatically converted to UTCP manuals without requiring API changes or additional infrastructure.
+
+## Quick Start (5 Minutes)
+
+### 1. Install UTCP
+
+```bash
+# Example installation (Python)
+pip install utcp utcp-http
+
+# Example installation (Node.js)
+npm install @utcp/core @utcp/http
+
+# See language-specific documentation for other implementations
+```
+
+### 2. Expose Your First Tool
+
+**Option A: Discovery via existing OpenAPI spec**
+
+**Generate OpenAPI endpoint**: `GET http://api.github.com/openapi.json`
+
+
+**Option B: Add a discovery endpoint to your existing API**
+
+**Add endpoint**: `GET /utcp`
+**Return your UTCP manual**:
+```json
+{
+  "manual_version": "1.0.0",
+  "utcp_version": "1.0.1",
+  "tools": [{
+    "name": "get_weather",
+    "description": "Get current weather for a location",
+    "inputs": {
+      "type": "object",
+      "properties": {"location": {"type": "string"}},
+      "required": ["location"]
+    },
+    "tool_call_template": {
+      "call_template_type": "http",
+      "url": "http://localhost:8000/weather",
+      "http_method": "GET"
+    }
+  }],
+  "auth": {
+    "auth_type": "api_key",
+    "api_key": "${WEATHER_API_KEY}",
+    "var_name": "appid",
+    "location": "query"
+  }
+}
+```
+
+### 3. Call Your Tool
+
+**Option A: Configure UTCP client**:
+```json
+{
+  "manual_call_templates": [{
+    "name": "weather_api", 
+    "call_template_type": "http",
+    "url": "http://localhost:8000/utcp", // Or http://api.github.com/openapi.json, the openapi spec gets converted automatically
+    "http_method": "GET"
+  }]
+}
+```
+
+**Option B: Convert OpenAPI spec to UTCP manual manually**
+
+```python
+async def convert_api():
+    async with aiohttp.ClientSession() as session:
+        async with session.get("https://api.github.com/openapi.json") as response:
+            openapi_spec = await response.json()
+
+    converter = OpenApiConverter(openapi_spec)
+    manual = converter.convert()
+
+    print(f"Generated {len(manual.tools)} tools from GitHub API!")
+    return manual
+```
+
+Then save that to a text file and load it with the text configuration:
+```json
+{
+  "manual_call_templates": [{
+    "name": "github_manual", 
+    "call_template_type": "text",
+    "file_path": "./github_manual.json",
+  }]
+}
+```
+
+
+**Call the tool**:
+1. Initialize UTCP client with configuration
+2. Discover tools from weather API  
+3. Call `get_weather` tool with location parameter
+4. Receive weather data response
+
+**That's it!** Your tool is now discoverable and callable by any UTCP client.
+
+## Key Benefits
+
+| Benefit | Description |
+|---------|-------------|
+| **🚀 Zero Latency Overhead** | Direct tool calls, no proxy servers |
+| **🔒 Native Security** | Use your existing authentication and authorization |
+| **🌐 Protocol Flexibility** | HTTP, MCP, CLI, GraphQL, and more |
+| **⚡ Easy Integration** | Add one endpoint, no infrastructure changes |
+| **📈 Scalable** | Leverage your existing scaling and monitoring |
+
+## How It Works
+
+```mermaid
+graph LR
+    A[AI Agent] -->|1. Discover| B[UTCP Manual]
+    B -->|2. Learn| C[Tool Definitions]
+    A -->|3. Call Directly| D[Your API]
+    D -->|4. Response| A
+```
+
+1. **Discovery**: Agent fetches your UTCP manual
+2. **Learning**: Agent understands how to call your tools
+3. **Direct Calling**: Agent calls your API directly using native protocols
+4. **Response**: Your API responds normally
+
+## Supported Protocols
+
+UTCP supports multiple communication protocols through plugins:
+
+| Protocol | Use Case | Plugin | Status |
+|----------|----------|--------|--------|
+| **[HTTP](./protocols/http.md)** | REST APIs, webhooks | `utcp-http` | ✅ Stable |
+| **[CLI](./protocols/cli.md)** | Command-line tools | `utcp-cli` | ✅ Stable |
+| **[Server-Sent Events](./protocols/streamable-http.md)** | Streaming data | `utcp-http` | ✅ Stable |
+| **[Text Files](./protocols/text.md)** | File reading | `utcp-text` | ✅ Stable |
+| **[MCP](./protocols/mcp.md)** | MCP interoperability | `utcp-mcp` | ✅ Stable |
+
+[View all protocols →](./protocols/index.md)
+
+## Architecture Overview
+
+UTCP v1.0 features a modular, plugin-based architecture:
+
+### Core Components
+- **[Manuals](./api/core/utcp/data/utcp_manual.md)**: Tool definitions and metadata
+- **[Tools](./api/core/utcp/data/tool.md)**: Individual callable capabilities  
+- **[Call Templates](./api/core/utcp/data/call_template.md)**: Protocol-specific call instructions
+- **[UTCP Client](./api/core/utcp/utcp_client.md)**: Tool discovery and execution engine
+
+### Plugin System
+- **Protocol Plugins**: HTTP, MCP, CLI, etc.
+- **Custom Protocols**: Extend with your own communication methods
+- **Tool Repositories**: Pluggable storage for tool definitions
+- **Search Strategies**: Customizable tool discovery algorithms
+
+[Learn more about the architecture →](./api/index.md)
+
+## Who Should Use UTCP?
+
+### 🛠️ Tool Providers
+You have APIs, services, or tools that you want AI agents to use:
+- **Existing API owners** - Expose your REST APIs to AI agents
+- **SaaS providers** - Make your services AI-accessible
+- **Enterprise teams** - Enable internal tool usage by AI systems
+
+[**Get started as a tool provider →**](./for-tool-providers.md)
+
+### 🤖 Tool Consumers  
+You're building AI agents or applications that need to call external tools:
+- **AI agent developers** - Give your agents access to external capabilities
+- **Application builders** - Integrate third-party tools seamlessly
+- **Enterprise developers** - Connect to internal and external services
+
+[**Get started as a tool consumer →**](./implementation.md)
+
+## UTCP vs Alternatives
+
+| Feature | UTCP | MCP | Custom Wrappers |
+|---------|------|-----|-----------------|
+| **Infrastructure** | None required | Wrapper servers | Custom servers |
+| **Latency** | Direct calls | Double hop | Variable |
+| **Security** | Native | Reimplemented | Custom |
+| **Protocols** | Multiple | HTTP streaming | Single |
+| **Maintenance** | Minimal | High | Very high |
+
+[**Detailed comparison with MCP →**](./utcp-vs-mcp.md)
+
+## Next Steps
+
+### For Tool Providers
+1. **[Read the provider guide](./for-tool-providers.md)** - Learn how to expose your tools
+2. **[Choose your protocol](./protocols/index.md)** - Select the right communication method
+3. **[Implement your manual](./implementation.md)** - Add UTCP to your existing API
+4. **[Secure your tools](./security.md)** - Implement proper authentication
+
+### For Tool Consumers
+1. **[Read the implementation guide](./implementation.md)** - Learn how to build UTCP clients
+2. **[Explore protocols](./protocols/index.md)** - Understand available communication options
+3. **[Check examples](https://github.com/universal-tool-calling-protocol)** - See real-world implementations
+4. **[Join the community](https://discord.gg/ZpMbQ8jRbD)** - Get help and share experiences
+
+### Migration from Other Systems
+- **[From UTCP v0.1](./migration-v0.1-to-v1.0.md)** - Upgrade to the latest version
+- **[From MCP](./protocols/mcp.md)** - Migrate from Model Context Protocol
+- **[From custom solutions](./implementation.md)** - Replace existing tool integrations
+
+## Community & Support
+
+- **[GitHub Organization](https://github.com/universal-tool-calling-protocol)** - Source code and issues
+- **[Discord Community](https://discord.gg/ZpMbQ8jRbD)** - Real-time help and discussions  
+- **[Tool Registry](https://utcp.io/registry)** - Discover available tools
+- **[RFC Process](/about/RFC)** - Contribute to the specification
+
+---
+
+**Ready to get started?** Choose your path:
+- 🛠️ [**I want to expose my tools**](./for-tool-providers.md)
+- 🤖 [**I want to call tools**](./implementation.md)
+- 📚 [**I want to learn more**](./protocols/index.md)
+
+
+
+================================================================================
+FILE: migration-v0.1-to-v1.0.md
+================================================================================
+
+---
+id: migration-v0.1-to-v1.0
+title: Migration Guide - v0.1 to v1.0
+sidebar_position: 7
+---
+
+# Migration Guide: v0.1 to v1.0
+
+This guide helps you migrate from UTCP v0.1 to v1.0, which introduces significant architectural improvements and new features.
+
+## Overview of Changes
+
+### Major Changes in v1.0
+
+1. **Plugin Architecture**: Core functionality split into pluggable components
+2. **Improved Data Models**: Enhanced Pydantic models with better validation
+3. **New Protocol Support**: Additional communication protocols
+4. **Better Error Handling**: More specific exception types
+5. **Enhanced Authentication**: Expanded authentication options
+6. **Performance Improvements**: Optimized client and protocol implementations
+
+### Breaking Changes
+
+| Component | v0.1 | v1.0 | Impact |
+|-----------|------|------|--------|
+| **Package Structure** | Single package | Core + plugins | High |
+| **Client API** | `UtcpClient()` | `UtcpClient.create()` | Medium |
+| **Configuration** | Simple dict | Structured config | Medium |
+| **Protocol Registration** | Automatic | Plugin-based | High |
+| **Error Types** | Generic exceptions | Specific exception types | Low |
+
+## Installation Changes
+
+### v0.1 Installation
+
+```bash
+pip install utcp
+```
+
+### v1.0 Installation
+
+```bash
+# Core package
+pip install utcp
+
+# Protocol plugins (install as needed)
+pip install utcp-http utcp-cli utcp-websocket utcp-text utcp-mcp
+```
+
+## Client Migration
+
+### v0.1 Client Code
+
+**Legacy v0.1 client configuration:**
+- Import UTCP client library
+- Configure providers with provider-specific settings (name, type, URL, HTTP method)
+- Call tools using provider.tool_name format
+- Synchronous tool calling interface
+
+### v1.0 Client Code
+
+**New v1.0 client configuration:**
+- Import updated UTCP client library from new module path
+- Use async factory method for client creation
+- Configure manual call templates instead of providers
+- Use async/await pattern for tool calling
+- Enhanced error handling and response processing
+
+## Configuration Migration
+
+### v0.1 Configuration
+
+```yaml
+providers:
+  - name: weather_service
+    provider_type: http
+    url: https://weather.example.com/utcp
+    http_method: GET
+  - name: file_service
+    provider_type: cli
+    command: cat
+    args: ["${filename}"]
+
+variables:
+  API_KEY: your_api_key
+```
+
+### v1.0 Configuration
+
+```yaml
+manual_call_templates:
+  - name: weather_service
+    call_template_type: http
+    url: https://weather.example.com/utcp
+    http_method: GET
+  - name: file_service
+    call_template_type: cli
+    command: cat
+    args: ["${filename}"]
+
+load_variables_from:
+  - variable_loader_type: dotenv
+    env_file_path: .env
+```
+
+## Manual Format Migration
+
+### v0.1 Manual Format
+
+```json
+{
+  "utcp_version": "0.1.0",
+  "provider_info": {
+    "name": "weather_api",
+    "version": "1.0.0"
+  },
+  "tools": [
+    {
+      "name": "get_weather",
+      "description": "Get weather data",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "location": {"type": "string"}
+        }
+      },
+      "provider": {
+        "provider_type": "http",
+        "url": "https://api.weather.com/current",
+        "method": "GET"
+      }
+    }
+  ]
+}
+```
+
+### v1.0 Manual Format
+
+```json
+{
+  "manual_version": "1.0.0",
+  "utcp_version": "0.2.0",
+  "info": {
+    "title": "Weather API",
+    "version": "1.0.0",
+    "description": "Weather data and forecasting tools"
+  },
+  "tools": [
+    {
+      "name": "get_weather",
+      "description": "Get weather data",
+      "inputs": {
+        "type": "object",
+        "properties": {
+          "location": {"type": "string"}
+        },
+        "required": ["location"]
+      },
+      "outputs": {
+        "type": "object",
+        "properties": {
+          "temperature": {"type": "number"},
+          "conditions": {"type": "string"}
+        }
+      },
+      "tool_call_template": {
+        "call_template_type": "http",
+        "url": "https://api.weather.com/current",
+        "http_method": "GET",
+      },
+      "auth": {
+        "auth_type": "api_key",
+        "api_key": "${API_KEY}",
+        "var_name": "appid",
+        "location": "query"
+      }
+    }
+  ]
+}
+```
+
+## Protocol Migration
+
+### HTTP Protocol Changes
+
+#### v0.1 HTTP Provider
+
+```json
+{
+  "provider_type": "http",
+  "url": "https://api.example.com/endpoint",
+  "method": "POST",
+  "headers": {"Authorization": "Bearer ${TOKEN}"},
+  "body": {"data": "${input}"}
+}
+```
+
+#### v1.0 HTTP Call Template
+
+```json
+{
+  "call_template_type": "http",
+  "url": "https://api.example.com/endpoint",
+  "http_method": "POST",
+  "headers": {"Authorization": "Bearer ${TOKEN}"},
+  "body_field": "body",
+  "auth": {
+    "auth_type": "api_key",
+    "api_key": "${TOKEN}",
+    "var_name": "Authorization",
+    "location": "header"
+  }
+}
+```
+
+### CLI Protocol Changes
+
+#### v0.1 CLI Provider
+
+```json
+{
+  "provider_type": "cli",
+  "command": "python",
+  "args": ["script.py", "${input}"],
+  "cwd": "/app"
+}
+```
+
+#### v1.0 CLI Call Template
+
+```json
+{
+  "call_template_type": "cli",
+  "commands": [
+    {
+      "command": "cd /app",
+      "append_to_final_output": false
+    },
+    {
+      "command": "python script.py UTCP_ARG_input_UTCP_END",
+      "append_to_final_output": true
+    }
+  ],
+  "working_dir": "/app",
+  "env_vars": {
+    "PYTHONPATH": "/app/lib"
+  }
+}
+```
+
+## Authentication Migration
+
+### v0.1 Authentication
+
+```json
+{
+  "provider": {
+    "provider_type": "http",
+    "url": "https://api.example.com/data",
+    "headers": {
+      "Authorization": "Bearer ${API_TOKEN}"
+    }
+  }
+}
+```
+
+### v1.0 Authentication
+
+```json
+{
+  "tool_call_template": {
+    "call_template_type": "http",
+    "url": "https://api.example.com/data",
+    "auth": {
+      "auth_type": "api_key",
+      "api_key": "${API_TOKEN}",
+      "var_name": "Authorization",
+      "location": "header"
+    }
+  }
+}
+```
+
+## Error Handling Migration
+
+### v0.1 Error Handling
+
+**Basic error handling in v0.1:**
+- Simple try/catch block with generic Exception handling
+- Limited error information and context
+- Basic error message printing
+
+### v1.0 Error Handling
+
+**Enhanced error handling in v1.0:**
+- Import specific exception types from utcp.exceptions module
+- Handle ToolNotFoundError for missing tools
+- Handle AuthenticationError for auth failures  
+- Handle ToolCallError for tool execution failures
+- Handle base UtcpError for general UTCP errors
+- Use try/catch blocks with specific exception handling
+
+## Step-by-Step Migration
+
+### Step 1: Update Dependencies
+
+```bash
+# Uninstall old version
+pip uninstall utcp
+
+# Install new version with plugins
+pip install utcp utcp-http utcp-cli utcp-websocket utcp-text
+```
+
+### Step 2: Update Client Code
+
+**Migration to async pattern:**
+- **Before**: Synchronous client creation and tool calls
+- **After**: Async client factory method and async tool calls
+- Import asyncio module for async execution
+- Use async/await keywords for client creation and tool calls
+- Run async main function with asyncio.run()
+
+### Step 3: Update Configuration
+
+**Configuration migration helper:**
+- Create migration function to convert v0.1 config to v1.0 format
+- Transform providers array to manual_call_templates array
+- Add variable_loaders configuration for environment variables
+- Map provider_type to call_template_type
+- Migrate HTTP provider settings (URL, method, headers, body)
+- Migrate CLI provider settings (command, args, working_directory)
+- Load old configuration and apply migration helper
+- Create new client with migrated configuration
+
+### Step 4: Update Manual Format
+
+**Manual migration helper:**
+- Create migration function to convert v0.1 manual to v1.0 format
+- Update manual_version and utcp_version fields
+- Transform provider_info to info structure (title, version, description)
+- Migrate tools array with updated structure
+- Convert tool parameters to inputs field
+- Transform provider configuration to tool_call_template
+- Map provider_type to call_template_type
+- Migrate HTTP provider settings (URL, method, headers, body)
+
+### Step 5: Test Migration
+
+**Testing migrated client:**
+- Import pytest and UtcpClient for async testing
+- Create test function with pytest.mark.asyncio decorator
+- Test client creation with migrated configuration
+- Test tool discovery functionality (list_tools)
+- Test tool calling with sample parameters
+- Assert expected results and functionality
+
+## Common Migration Issues
+
+### Issue 1: Async/Await
+
+**Problem**: v1.0 client methods are async
+**Solution**: Add `async`/`await` keywords
+
+**Code changes:**
+- **Before**: Synchronous tool calling (result = client.call_tool("tool", args))
+- **After**: Async tool calling (result = await client.call_tool("tool", args))
+
+### Issue 2: Configuration Format
+
+**Problem**: Configuration structure changed
+**Solution**: Use migration helper or update manually
+
+**Configuration changes:**
+- **Before**: Use "providers" array in configuration
+- **After**: Use "manual_call_templates" array in configuration
+
+### Issue 3: Plugin Dependencies
+
+**Problem**: Protocol implementations not found
+**Solution**: Install required plugins
+
+```bash
+pip install utcp-http utcp-cli utcp-websocket
+```
+
+### Issue 4: Manual Format
+
+**Problem**: Old manual format not recognized
+**Solution**: Update manual structure
+
+```json
+// Before
+{"provider": {"provider_type": "http"}}
+
+// After
+{"tool_call_template": {"call_template_type": "http"}}
+```
+
+## Validation Tools
+
+### Configuration Validator
+
+**Configuration validation helper:**
+- Import UtcpClientConfig from utcp.data.utcp_client_config
+- Create validation function that accepts configuration dictionary
+- Use UtcpClientConfig constructor to validate configuration structure
+- Handle validation exceptions and provide error messages
+- Return validated config object or None on failure
+
+### Manual Validator
+
+**Manual validation helper:**
+- Import UtcpManual from utcp.data.utcp_manual
+- Create validation function that accepts manual dictionary
+- Use UtcpManual constructor to validate manual structure
+- Handle validation exceptions and provide error messages
+- Return validated manual object or None on failure
+
+## Best Practices for Migration
+
+1. **Gradual Migration**: Migrate one component at a time
+2. **Test Thoroughly**: Test each migrated component
+3. **Backup Configurations**: Keep backups of v0.1 configurations
+4. **Use Validation**: Validate configurations and manuals
+5. **Monitor Performance**: Check for performance regressions
+6. **Update Documentation**: Update internal documentation
+7. **Train Team**: Ensure team understands new patterns
+
+## Post-Migration Checklist
+
+- [ ] All dependencies updated
+- [ ] Client code uses async/await
+- [ ] Configuration format updated
+- [ ] Manual format updated
+- [ ] Error handling updated
+- [ ] Tests passing
+- [ ] Performance acceptable
+- [ ] Documentation updated
+- [ ] Team trained on changes
+
+## Getting Help
+
+If you encounter issues during migration:
+
+1. **Check Documentation**: Review the [Implementation Guide](./implementation.md)
+2. **GitHub Issues**: Search existing issues or create new ones
+3. **Discord Community**: Join the [UTCP Discord](https://discord.gg/ZpMbQ8jRbD)
+4. **Examples**: Check the [examples repository](https://github.com/universal-tool-calling-protocol) for implementations across multiple languages
+
+## Rollback Plan
+
+If migration issues occur, you can rollback:
+
+```bash
+# Rollback to v0.1
+pip uninstall utcp utcp-http utcp-cli utcp-websocket utcp-text
+pip install utcp==0.1.0
+
+# Restore old configuration files
+cp config-v0.1-backup.yaml config.yaml
+```
+
+Remember to test the rollback process in a non-production environment first.
+
+
+
+================================================================================
+FILE: protocols/cli.md
+================================================================================
+
+---
+id: cli

@@ -8,6 +8,7 @@
 
 ## 🚀 Features
 
+- **🤖 LLM-Powered Expert Agent**: Ask questions in natural language to an OpenAI-powered agent with deep UTCP knowledge
 - **📚 Documentation Search**: Semantic search across complete UTCP specification
 - **✅ Manual Validation**: Validate UTCP manuals against v1.0.1 spec with detailed errors
 - **🎨 Code Generation**: Generate UTCP manual templates for HTTP, CLI, MCP, SSE protocols
@@ -45,7 +46,8 @@ Add to your `claude_desktop_config.json`:
     "utcp-docs": {
       "command": "utcp-mcp-server",
       "env": {
-        "DOCS_PATH": "/path/to/utcp-docs-mcp-server"
+        "DOCS_PATH": "/path/to/utcp-docs-mcp-server",
+        "OPENAI_API_KEY": "sk-..."
       }
     }
   }
@@ -61,7 +63,10 @@ Add to `.cursor/mcp.json` in your project:
   "mcpServers": {
     "utcp-docs": {
       "command": "npx",
-      "args": ["utcp-mcp-server"]
+      "args": ["utcp-mcp-server"],
+      "env": {
+        "OPENAI_API_KEY": "sk-..."
+      }
     }
   }
 }
@@ -69,9 +74,12 @@ Add to `.cursor/mcp.json` in your project:
 
 ### Environment Variables
 
-Create a `.env` file:
+Create a `.env` file or set in your MCP config:
 
 ```bash
+# OpenAI API Key (required for ask_utcp_expert tool)
+OPENAI_API_KEY=sk-...
+
 # Documentation path (default: current directory)
 DOCS_PATH=.
 
@@ -83,7 +91,37 @@ LOG_LEVEL=info
 
 ## 🛠️ Available Tools
 
-### 1. Search UTCP Documentation
+### 🆕 1. Ask UTCP Expert (LLM Agent)
+
+**NEW!** Ask an OpenAI-powered agent any question about UTCP:
+
+```typescript
+{
+  "tool": "ask_utcp_expert",
+  "arguments": {
+    "question": "How do I authenticate with bearer tokens?"
+  }
+}
+```
+
+**The agent:**
+- Has deep knowledge of the entire UTCP specification
+- Retrieves relevant documentation automatically
+- Provides detailed explanations with code examples
+- Includes source references
+- Offers best practices and guidance
+
+**Example Questions:**
+- "What is body_template and when should I use it?"
+- "Show me a complete HTTP tool example with OAuth2"
+- "How do I chain CLI commands together?"
+- "Why is my tool name failing validation?"
+
+**Requires:** OpenAI API key (set `OPENAI_API_KEY` environment variable)
+
+---
+
+### 2. Search UTCP Documentation
 
 Search the complete UTCP specification:
 
@@ -109,7 +147,7 @@ Search the complete UTCP specification:
 Authentication in HTTP protocols can be configured using the auth field...
 ```
 
-### 2. Validate UTCP Manual
+### 3. Validate UTCP Manual
 
 Validate your UTCP manual against the specification:
 
@@ -144,7 +182,7 @@ Or with errors:
 - /tools/0/description: Tool description should be at least 10 characters
 ```
 
-### 3. Generate UTCP Manual
+### 4. Generate UTCP Manual
 
 Generate a UTCP manual template:
 
@@ -176,7 +214,7 @@ Generate a UTCP manual template:
 - `sse` - Server-Sent Events
 - `streamable_http` - Streaming HTTP responses
 
-### 4. Convert OpenAPI to UTCP
+### 5. Convert OpenAPI to UTCP
 
 Convert OpenAPI 3.0 specifications to UTCP manuals:
 
@@ -200,7 +238,7 @@ Convert OpenAPI 3.0 specifications to UTCP manuals:
 }
 ```
 
-### 5. Get UTCP Examples
+### 6. Get UTCP Examples
 
 Get ready-to-use example UTCP manuals:
 
@@ -219,7 +257,7 @@ Get ready-to-use example UTCP manuals:
 - `database` - Database query tools via MCP
 - `cli-tool` - Git command-line wrapper
 
-### 6. Get Best Practices
+### 7. Get Best Practices
 
 Get UTCP implementation best practices:
 
