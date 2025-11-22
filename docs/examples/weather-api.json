@@ -1,0 +1,48 @@
+{
+  "manual_version": "1.0.0",
+  "utcp_version": "1.0.1",
+  "tools": [
+    {
+      "name": "get_current_weather",
+      "description": "Get the current weather for a specific location using OpenWeatherMap API",
+      "inputs": {
+        "type": "object",
+        "properties": {
+          "location": {
+            "type": "string",
+            "description": "City name, state code (US only), and country code divided by comma. Use ISO 3166 country codes."
+          },
+          "units": {
+            "type": "string",
+            "description": "Units of measurement. standard (Kelvin), metric (Celsius), or imperial (Fahrenheit)",
+            "enum": ["metric", "imperial", "standard"],
+            "default": "metric"
+          }
+        },
+        "required": ["location"]
+      },
+      "tool_call_template": {
+        "call_template_type": "http",
+        "url": "https://api.openweathermap.org/data/2.5/weather",
+        "http_method": "GET",
+        "query_params": {
+          "q": "${location}",
+          "units": "${units}",
+          "appid": "${WEATHER_API_KEY}"
+        }
+      }
+    }
+  ],
+  "auth": {
+    "auth_type": "api_key",
+    "api_key": "${WEATHER_API_KEY}",
+    "var_name": "appid",
+    "location": "query"
+  },
+  "metadata": {
+    "provider": "OpenWeatherMap",
+    "api_version": "2.5",
+    "documentation": "https://openweathermap.org/api"
+  }
+}
+

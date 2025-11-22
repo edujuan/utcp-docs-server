@@ -1,0 +1,49 @@
+{
+  "name": "utcp-docs-mcp-server",
+  "version": "1.0.0",
+  "description": "MCP server providing UTCP documentation, validation, and code generation",
+  "type": "module",
+  "main": "dist/index.js",
+  "bin": {
+    "utcp-mcp-server": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc && mkdir -p dist/schemas && cp src/schemas/*.json dist/schemas/ && chmod +x dist/index.js",
+    "dev": "tsx src/index.ts",
+    "watch": "tsc --watch",
+    "test": "vitest",
+    "test:watch": "vitest --watch",
+    "lint": "eslint src/**/*.ts",
+    "prepare": "npm run build"
+  },
+  "keywords": [
+    "mcp",
+    "utcp",
+    "documentation",
+    "ai-tools",
+    "model-context-protocol"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.4",
+    "ajv": "^8.12.0",
+    "ajv-formats": "^3.0.1",
+    "zod": "^3.22.4"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.5",
+    "typescript": "^5.3.3",
+    "tsx": "^4.7.0",
+    "vitest": "^1.1.0",
+    "eslint": "^8.56.0",
+    "@typescript-eslint/eslint-plugin": "^6.15.0",
+    "@typescript-eslint/parser": "^6.15.0"
+  },
+  "files": [
+    "dist",
+    "docs",
+    "llms.txt"
+  ]
+}
+

@@ -1,0 +1,335 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "UTCP Manual",
+  "description": "Universal Tool Calling Protocol Manual Schema v1.0.1",
+  "type": "object",
+  "required": ["manual_version", "utcp_version", "tools"],
+  "properties": {
+    "manual_version": {
+      "type": "string",
+      "description": "Version of this manual"
+    },
+    "utcp_version": {
+      "type": "string",
+      "description": "UTCP specification version",
+      "pattern": "^\\d+\\.\\d+(\\.\\d+)?$"
+    },
+    "tools": {
+      "type": "array",
+      "description": "Array of tool definitions",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/definitions/tool"
+      }
+    },
+    "auth": {
+      "$ref": "#/definitions/auth",
+      "description": "Authentication configuration"
+    },
+    "metadata": {
+      "type": "object",
+      "description": "Additional metadata",
+      "additionalProperties": true
+    }
+  },
+  "definitions": {
+    "tool": {
+      "type": "object",
+      "required": ["name", "description", "inputs", "tool_call_template"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]+$",
+          "description": "Tool name (snake_case)"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 10,
+          "description": "Clear description of what the tool does"
+        },
+        "inputs": {
+          "$ref": "#/definitions/input_schema"
+        },
+        "tool_call_template": {
+          "$ref": "#/definitions/call_template"
+        },
+        "output": {
+          "type": "object",
+          "description": "Output schema"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "input_schema": {
+      "type": "object",
+      "required": ["type", "properties"],
+      "properties": {
+        "type": {
+          "const": "object"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/property_schema"
+          }
+        },
+        "required": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "property_schema": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["string", "number", "integer", "boolean", "array", "object"]
+        },
+        "description": {
+          "type": "string"
+        },
+        "enum": {
+          "type": "array"
+        },
+        "default": true,
+        "items": {
+          "$ref": "#/definitions/property_schema"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/property_schema"
+          }
+        }
+      }
+    },
+    "call_template": {
+      "oneOf": [
+        { "$ref": "#/definitions/http_call_template" },
+        { "$ref": "#/definitions/cli_call_template" },
+        { "$ref": "#/definitions/mcp_call_template" },
+        { "$ref": "#/definitions/text_call_template" },
+        { "$ref": "#/definitions/sse_call_template" },
+        { "$ref": "#/definitions/streamable_http_call_template" }
+      ]
+    },
+    "http_call_template": {
+      "type": "object",
+      "required": ["call_template_type", "url", "http_method"],
+      "properties": {
+        "call_template_type": {
+          "const": "http"
+        },
+        "url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "http_method": {
+          "type": "string",
+          "enum": ["GET", "POST", "PUT", "DELETE", "PATCH"]
+        },
+        "headers": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "query_params": {
+          "type": "object"
+        },
+        "body": true,
+        "body_template": {
+          "type": "string"
+        }
+      }
+    },
+    "sse_call_template": {
+      "type": "object",
+      "required": ["call_template_type", "url"],
+      "properties": {
+        "call_template_type": {
+          "const": "sse"
+        },
+        "url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "http_method": {
+          "type": "string",
+          "enum": ["GET", "POST"]
+        },
+        "headers": {
+          "type": "object"
+        },
+        "query_params": {
+          "type": "object"
+        }
+      }
+    },
+    "streamable_http_call_template": {
+      "type": "object",
+      "required": ["call_template_type", "url", "http_method"],
+      "properties": {
+        "call_template_type": {
+          "const": "streamable_http"
+        },
+        "url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "http_method": {
+          "type": "string",
+          "enum": ["GET", "POST", "PUT", "DELETE", "PATCH"]
+        },
+        "headers": {
+          "type": "object"
+        },
+        "query_params": {
+          "type": "object"
+        },
+        "body": true
+      }
+    },
+    "cli_call_template": {
+      "type": "object",
+      "required": ["call_template_type", "command"],
+      "properties": {
+        "call_template_type": {
+          "const": "cli"
+        },
+        "command": {
+          "type": "string"
+        },
+        "args": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "env": {
+          "type": "object"
+        },
+        "cwd": {
+          "type": "string"
+        }
+      }
+    },
+    "mcp_call_template": {
+      "type": "object",
+      "required": ["call_template_type", "server_url", "tool_name"],
+      "properties": {
+        "call_template_type": {
+          "const": "mcp"
+        },
+        "server_url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "tool_name": {
+          "type": "string"
+        }
+      }
+    },
+    "text_call_template": {
+      "type": "object",
+      "required": ["call_template_type", "template"],
+      "properties": {
+        "call_template_type": {
+          "const": "text"
+        },
+        "template": {
+          "type": "string"
+        }
+      }
+    },
+    "auth": {
+      "oneOf": [
+        { "$ref": "#/definitions/api_key_auth" },
+        { "$ref": "#/definitions/basic_auth" },
+        { "$ref": "#/definitions/oauth2_auth" },
+        { "$ref": "#/definitions/bearer_auth" }
+      ]
+    },
+    "api_key_auth": {
+      "type": "object",
+      "required": ["auth_type", "api_key", "var_name", "location"],
+      "properties": {
+        "auth_type": {
+          "const": "api_key"
+        },
+        "api_key": {
+          "type": "string"
+        },
+        "var_name": {
+          "type": "string"
+        },
+        "location": {
+          "type": "string",
+          "enum": ["query", "header"]
+        }
+      }
+    },
+    "basic_auth": {
+      "type": "object",
+      "required": ["auth_type", "username", "password"],
+      "properties": {
+        "auth_type": {
+          "const": "basic"
+        },
+        "username": {
+          "type": "string"
+        },
+        "password": {
+          "type": "string"
+        }
+      }
+    },
+    "oauth2_auth": {
+      "type": "object",
+      "required": ["auth_type", "client_id", "client_secret", "token_url"],
+      "properties": {
+        "auth_type": {
+          "const": "oauth2"
+        },
+        "client_id": {
+          "type": "string"
+        },
+        "client_secret": {
+          "type": "string"
+        },
+        "token_url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "scopes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "bearer_auth": {
+      "type": "object",
+      "required": ["auth_type", "token"],
+      "properties": {
+        "auth_type": {
+          "const": "bearer"
+        },
+        "token": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}
+
